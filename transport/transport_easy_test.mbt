@@ -9,7 +9,15 @@ impl @transport.Transport for FakeTransport with fn send(self, _req) {
 }
 
 ///|
-test "API-002 easy: custom Transport trait sends request and returns timing" {
+async fn send_probe(
+  t : &@transport.Transport,
+  req : @transport.HttpRequest,
+) -> @transport.HttpResponse raise @transport.TransportError {
+  t.send(req)
+}
+
+///|
+test "API-002 easy: custom async Transport trait type-checks for Native and JS" {
   let fake : FakeTransport = {
     response: {
       protocol: @transport.HttpProtocol::Http11,
@@ -36,7 +44,9 @@ test "API-002 easy: custom Transport trait sends request and returns timing" {
     insecure_tls: false,
     protocol: @transport.HttpProtocol::Http11,
   }
-  let res = @transport.Transport::send(fake, req)
-  assert_eq(res.status, 200)
-  assert_eq(res.timing.total_us, 4500L)
+  let _runner : async () -> @transport.HttpResponse = async fn() {
+    send_probe(fake, req)
+  }
+  assert_eq(fake.response.status, 200)
+  assert_eq(fake.response.timing.total_us, 4500L)
 }

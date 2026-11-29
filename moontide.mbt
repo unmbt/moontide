@@ -51,12 +51,12 @@ pub fn evaluate_thresholds(
 }
 
 ///|
-/// Execute a functional test document against a `Transport` through the root facade.
-pub fn run_test_document(
+/// Execute a functional test document against an async `Transport` through the root facade.
+pub async fn run_test_document(
   doc : @dsl.TideDocument,
   transport : &@transport.Transport,
   options : @runner.TestRunOptions,
-) -> @reporter.FileTestReport {
+) -> @reporter.FileTestReport noraise {
   @runner.run_test_document(doc, transport, options)
 }
 

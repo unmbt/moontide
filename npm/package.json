@@ -1,0 +1,49 @@
+{
+  "name": "@unmbt/moontide",
+  "version": "0.1.0",
+  "description": "Declarative API testing and high-concurrency load benchmarking tool (Native-first CLI + MoonBit JS backend for Node.js & Bun)",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/unmbt/moontide.git",
+    "directory": "npm"
+  },
+  "homepage": "https://github.com/unmbt/moontide#readme",
+  "bugs": {
+    "url": "https://github.com/unmbt/moontide/issues"
+  },
+  "keywords": [
+    "api-testing",
+    "load-testing",
+    "benchmark",
+    "http",
+    "hurl",
+    "oha",
+    "moonbit",
+    "cli",
+    "bun",
+    "nodejs"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "moontide": "./bin/moontide.mjs",
+    "mt": "./bin/moontide.mjs"
+  },
+  "main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

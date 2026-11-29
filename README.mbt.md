@@ -42,7 +42,7 @@ A next-generation declarative API testing & high-concurrency load benchmarking t
 - **统计严谨，杜绝失真**：采用 O(1) 内存高精度 **HDR Histogram** 计算 P50/P75/P90/P95/P99/P99.9，同时支持**闭环并发**（`-c`）与**开环恒定速率**（`--rate`）负载模型，避免 Coordinated Omission。
 - **多核扩核架构**：采用 Master-Worker 多进程模型（`--workers`），各 Worker 独立运行 `core/async` 事件循环并周期回传压缩增量直方图，由 Master 无损合并并渲染实时 TUI。
 - **实时 TUI 与交互式调试**：压测中支持热键动态调速（`+`/`-`）、切换全局/分步骤/慢请求视图（`Tab`）；`moontide tui <file>` 提供分屏请求调试与一键试压。
-- **CI 友好与跨端核心**：退出码严格区分语法错误（`1`）、断言/网络失败（`2`）与性能门禁未达标（`3`）；核心解析/断言/统计/报告层保持 **Target-Agnostic**，同时面向 Native、Wasm (`moonx`) 与 JS（Web Playground）。
+- **Native 优先 + npm JS 双模分发**：主力提供原生二进制（`<15ms` 冷启动、`150k+ RPS`），同时通过 `@unmbt/moontide` 发布至 npm——`npx` / `bunx` 优先调用平台原生二进制，无原生二进制或作为 JS/TS SDK 导入时无缝回退至 MoonBit JS 后端在 Node.js / Bun 上运行；全仓库采用 [moonset](https://github.com/unmbt/moonset) 统一管理 MoonBit + npm 混合版本与发布。
 
 ### 一瞥（`.tide` / `.hurl` 脚本）
 
@@ -86,6 +86,17 @@ warmup: 3s
 thresholds:
   p99 < 250ms
   error_rate < 0.1%
+```
+
+### 安装与运行方式（设计契约）
+
+```bash
+# MoonBit 原生安装（主力满血性能）
+moon install unmbt/moontide/cmd/moontide
+
+# Node.js / Bun 零安装运行（Native 优先，自动回退 MoonBit JS 后端）
+npx @unmbt/moontide check examples/checkout.tide
+bunx @unmbt/moontide bench https://api.example.com/v1/ping -c 50 -z 10s
 ```
 
 ### 快速上手（设计契约）
@@ -151,6 +162,8 @@ moontide/
 ├─ transport/            Transport Trait、HTTP 请求/响应模型与 Native/JS 适配
 ├─ runner/               test runner、bench 闭环/开环调度与 Master-Worker 协调
 ├─ tui/                  bench 实时仪表盘与交互调试器 (Milestone 2-3)
+├─ npm/                  @unmbt/moontide（Native 优先启动器 + JS 后端包）
+├─ .changeset/           moonset 统一混合生态版本与发布配置
 └─ examples/             示例 .tide / .hurl 脚本
 ```
 
@@ -211,7 +224,7 @@ Modern API quality workflows are fragmented across four separate toolchains: `cu
 - **Statistically rigorous at O(1) memory**: Uses an **HDR Histogram** for accurate P50/P75/P90/P95/P99/P99.9 percentiles without storing raw latency arrays, supporting both **closed-loop concurrency** (`-c`) and **open-loop constant-rate** (`--rate`) models to prevent Coordinated Omission.
 - **Multi-core Master-Worker scaling**: Scales past single-core event-loop limits via `--workers <N>`, where each worker runs an independent `core/async` loop and streams compressed delta histograms over IPC for lossless aggregation.
 - **Real-time TUI & interactive debugger**: Live sparklines, latency histograms, status distributions, and hotkeys (`+`/`-` to adjust target QPS/concurrency on the fly, `Tab` to switch views), plus `moontide tui <file>` for split-pane step debugging.
-- **CI-first & multi-target core**: Deterministic exit codes (`0` pass, `1` CLI/syntax error, `2` network/assertion failure, `3` benchmark threshold breach), JSON/JUnit/HTML exports, and a **Target-Agnostic pure core** compiling to Native, Wasm (`moonx`), and JS (Web Playground).
+- **Native-first + npm JS dual-mode distribution**: Ships precompiled native binaries (`<15ms` cold start, `150k+ RPS`) as the primary engine, alongside `@unmbt/moontide` on npm—`npx` / `bunx` automatically prefers a native platform binary when installed and falls back seamlessly to the MoonBit-compiled JS backend on Node.js / Bun (and exports a JS/TS SDK). Both MoonBit and npm releases are unified with [moonset](https://github.com/unmbt/moonset).
 
 ### A Glimpse (`.tide` / `.hurl`)
 
@@ -255,6 +268,17 @@ warmup: 3s
 thresholds:
   p99 < 250ms
   error_rate < 0.1%
+```
+
+### Installation & Usage (Design Contract)
+
+```bash
+# MoonBit native binary (maximum throughput & <15ms cold start)
+moon install unmbt/moontide/cmd/moontide
+
+# Node.js / Bun zero-install CLI (Native-first with MoonBit JS backend fallback)
+npx @unmbt/moontide check examples/checkout.tide
+bunx @unmbt/moontide bench https://api.example.com/v1/ping -c 50 -z 10s
 ```
 
 ### Quick Start (Design Contract)
@@ -320,6 +344,8 @@ moontide/
 ├─ transport/            Transport trait, HTTP models & Native/JS adapters
 ├─ runner/               Test runner, closed/open bench scheduler & Master-Worker IPC
 ├─ tui/                  Live bench dashboard & interactive debugger (Milestones 2-3)
+├─ npm/                  @unmbt/moontide (Native-first launcher + JS backend package)
+├─ .changeset/           moonset unified mixed-workspace release config
 └─ examples/             Sample .tide / .hurl scripts
 ```
 

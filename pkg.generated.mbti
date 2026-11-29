@@ -20,7 +20,7 @@ pub fn new_eval_context() -> @engine.EvalContext
 
 pub fn parse_document(String, file? : String) -> @dsl.TideDocument raise @dsl.ParseError
 
-pub fn run_test_document(@dsl.TideDocument, &@transport.Transport, @runner.TestRunOptions) -> @reporter.FileTestReport
+pub async fn run_test_document(@dsl.TideDocument, &@transport.Transport, @runner.TestRunOptions) -> @reporter.FileTestReport noraise
 
 pub let version : String
 

@@ -70,6 +70,7 @@ moon info && moon fmt --check
 | FR-017 | 内置 Mock Server（`mock`） | `moontide mock <file.tide> --port 8080` 根据 DSL 路径、状态码、响应头与响应体自动启动本地 Mock HTTP 服务，支持 `[Mock]` 延迟/模板扩展。 | M4 | `Proposed` | `docs/dsl-spec.md`、`docs/commands.md` |
 | FR-018 | 基线快照对比（Diff Mode） | `test --record-baseline` 记录响应快照，`test --diff` 高亮结构化 JSON/Header/Status 差异。 | M4 | `Proposed` | `docs/commands.md` |
 | FR-019 | Web Playground（JS/Wasm） | 将纯核 `dsl`/`engine`/`stats`/`reporter` 编译为 JS/Wasm，结合 Browser Fetch Adapter 提供在线语法检查、预览与直连调试。 | M4 | `Proposed` | `docs/architecture.md` |
+| FR-020 | Node.js / Bun JS 后端与 npm 双模分发 | 通过 `@unmbt/moontide` 发布至 npm：CLI 启动器优先拉起 Native 二进制，缺省平台或 `MOONTIDE_BACKEND=js` 时无缝回退至 MoonBit JS 后端运行 `check`/`test`/`bench`/`mock`，并同步导出 JS/TS SDK。 | M1–M3 | `Accepted` (M1 JS 纯核与启动器骨架) | `npm/package.json`、`npm/bin/moontide.mjs`、`docs/decisions/006-native-first-and-npm-js-distribution.md` |
 
 ---
 
@@ -104,8 +105,9 @@ moon info && moon fmt --check
 |---|---|---|---|---|
 | API-001 | 形式化 Spec 契约先行 | 每个核心包提供只读 `*_spec.mbt` 与分级黑盒测试，`pkg.generated.mbti` 纳入版本控制审查。 | `Accepted` | 各包 `*_spec.mbt` + `moon info` |
 | API-002 | 可注入 `Transport` / `Clock` / `Rng` | `runner` 与 `engine` 不硬编码真实网络、时间或随机源，可完全使用内存 Fake 测试。 | `Accepted` | `transport/transport_spec.mbt`、`engine/engine_spec.mbt` |
-| OPS-001 | 多渠道分发 | GitHub Releases 预编译二进制（附 `SHA256SUMS`）、Homebrew formula 及 `mooncakes.io`（支持 `moonx` 免安装运行）。 | `Proposed` | M1/M4 发布工作流 |
+| OPS-001 | 多渠道分发 | GitHub Releases 预编译二进制（附 `SHA256SUMS`）、npm（`@unmbt/moontide`，Native 优先 + JS 后端回退）、Homebrew formula 及 `mooncakes.io`（支持 `moonx` 免安装运行）。 | `Accepted` | `npm/package.json`、`docs/decisions/006-native-first-and-npm-js-distribution.md` |
 | OPS-002 | CI 性能门禁无缝接入 | 提供稳定退出码 `0/1/2/3`、`--no-tui` 自动检测非 TTY 环境、JUnit XML 与 JSON 报告输出。 | `Accepted` | `docs/commands.md`、`docs/decisions/005-exit-codes-and-ci-gating.md` |
+| OPS-003 | `moonset` 混合生态发版治理 | 使用 `moonset` 统一管理 `moonbit:unmbt/moontide` 与 `npm:@unmbt/moontide`（含后续多平台 Native 可选包）的 changeset、固定版本组、`build` bridge、Changelog 与发布计划。 | `Implemented` (配置与发现已验收) | `.changeset/config.json`、`moonset status --verbose` |
 
 ---
 

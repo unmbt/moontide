@@ -51,12 +51,12 @@ moontide 不仅是一个独立 CLI，其核心能力同样面向 MoonBit 库开�
 
 @transport:
   pub(open) trait Transport {
-    send(Self, HttpRequest) -> HttpResponse raise TransportError
+    async fn send(Self, HttpRequest) -> HttpResponse raise TransportError
   }
 
 @runner:
-  run_test_document(doc : TideDocument, transport : &Transport, options : TestRunOptions) -> TestReport
-  run_bench_plan(plan : BenchPlan, transport : &Transport, options : BenchRunOptions) -> BenchReport
+  async fn run_test_document(doc : TideDocument, transport : &Transport, options : TestRunOptions) -> FileTestReport noraise
+  async fn run_bench_document(doc : TideDocument, transport : &Transport, options : BenchRunOptions) -> BenchReport noraise
 ```
 
 ---

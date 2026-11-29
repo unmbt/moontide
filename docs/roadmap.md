@@ -7,14 +7,15 @@
 ## Phase 0 — SDD 规格契约与包骨架（已完成）
 
 **交付内容**：
-- 完整 SDD 文档体系：`PRD.md`、`sdd.md`、`requirements.md`、`dsl-spec.md`、`commands.md`、`data-model.md`、`architecture.md`、`api.md`、`test-strategy.md`、`faq.md` 与 `ADR-001`～`ADR-005`。
+- 完整 SDD 文档体系：`PRD.md`、`sdd.md`、`requirements.md`、`dsl-spec.md`、`commands.md`、`data-model.md`、`architecture.md`、`api.md`、`test-strategy.md`、`faq.md` 与 `ADR-001`～`ADR-006`。
 - 中英文双语 `README.mbt.md`（同步链接 `README.md`）与协作指南 `AGENTS.md`。
 - 核心包 formal spec 骨架（`dsl`、`engine`、`stats`、`reporter`、`transport`、`runner`、`cmd/moontide`）与分级黑盒测试骨架，以及示例脚本 `examples/`。
+- `moonset` 混合生态配置（`.changeset/config.json`）与 `@unmbt/moontide` npm 启动器骨架（`npm/`，Native 优先 + JS 后端回退）。
 
 **退出条件**：
 - [x] M1 全部核心需求在 `docs/requirements.md` 冻结为 `Accepted`。
-- [x] 5 份基础架构 ADR 落盘（DSL 兼容、纯核多目标、HDR+开闭环、多进程扩核、退出码门禁）。
-- [x] `moon check --target native --deny-warn` 全仓库通过；纯核包通过 `wasm-gc` 与 `js` 检查。
+- [x] 6 份基础架构 ADR 落盘（DSL 兼容、纯核多目标、HDR+开闭环、多进程扩核、退出码门禁、Native 优先 + npm/JS 分发与 `moonset` 治理）。
+- [x] `moon check --target native/wasm-gc/js` 全仓库无预期外告警通过；`moonset status --verbose` 成功发现 `moonbit:unmbt/moontide` 与 `npm:@unmbt/moontide`。
 
 ---
 
@@ -26,8 +27,8 @@
 - **`dsl`**：词法/语法解析（HTTP 请求、Header、JSON/Text/Form Body、`HTTP <status>`、`[Captures]`、`[Asserts]`、`[Options]`、`[Bench]`）、行列错误定位、静态检查 `check` 与基础格式化。
 - **`engine`**：`{{var}}` 替换、`.env` / `--var` 注入、`uuid()`/`timestamp()`/`random_int()`、`status`/`header`/`cookie`/`jsonpath`/`body`/`bytes`/`sha256` 捕获及基础比较/字符串/类型/计数/耗时断言。
 - **`stats`**：纯 MoonBit HDR Histogram（O(1) 内存、无损 `merge`）、全局与分步骤分位数、阈值门禁判定。
-- **`transport` & `runner`**：基于 `core/async` 的 HTTP/1.1 + HTTPS Keep-Alive 客户端、单/多文件顺序 `test`、单 URL 与多步 `.tide` 闭环并发 `bench`。
-- **`reporter` & `cli`**：终端摘要、版本化 JSON 报告与完整退出码 `0/1/2/3`。
+- **`transport` & `runner`**：基于 `core/async` 的 Native HTTP/1.1 + HTTPS Keep-Alive 客户端、基于 `node:http`/`undici`/`fetch` 的 Node.js & Bun JS 后端传输适配、单/多文件顺序 `test`、单 URL 与多步 `.tide` 闭环并发 `bench`。
+- **`reporter` & `cli` & `npm`**：终端摘要、版本化 JSON 报告、完整退出码 `0/1/2/3`，以及通过 `moonset` 同步发布的首版 `@unmbt/moontide` JS 包（`npx` / `bunx` 直接运行）。
 
 **退出条件**：
 - 纯核 4 包（`dsl`/`engine`/`stats`/`reporter`）在 `native` / `wasm-gc` / `js` 全部通过 `moon test`。
@@ -60,6 +61,7 @@
 - **现代协议支持**：HTTP/2 多路复用（`--http2`）、SSE（Server-Sent Events，适配 AI/LLM 流式响应断言）与 WebSocket 消息收发断言。
 - **交互式调试器**：`moontide tui <file.tide>` 分屏查看 Request/Response、单步调试、就地改变量重放与一键切换 `bench`。
 - **交互式报告**：单文件独立 HTML 测试与压测报告（内嵌图表，可直接作为 CI Artifact 分享）。
+- **npm 平台原生二进制可选包**：借助 `moonset` 多平台产物发布 DAG（`FR-022`），为 `@unmbt/moontide` 挂载 `@unmbt/moontide-<os>-<arch>` 原生二进制，实现 `npx` / `bunx` 默认 Native 满血加速 + JS 无缝回退。
 
 **退出条件**：
 - 8 核本地回环 HTTP/1.1 Keep-Alive 吞吐 >= 150,000 RPS；1 小时持续压测 RSS 稳定无泄漏。

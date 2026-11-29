@@ -49,6 +49,12 @@
 
 不会。`reporter` 默认对 `Authorization`、`Proxy-Authorization`、`Cookie`、`Set-Cookie` 及标记为 secret 的变量执行自动脱敏（`SEC-001`）。
 
+### Q: Node.js / Bun 直接通过 npm 运行 `@unmbt/moontide` 和 Native 二进制有什么区别？
+
+`@unmbt/moontide` 采用 **Native 优先 + MoonBit JS 后端无缝回退** 架构（详见 [ADR-006](decisions/006-native-first-and-npm-js-distribution.md)）：
+- 存在匹配的平台预编译原生二进制时，自动执行 Native 二进制（`<15ms` 冷启动、`150k+ RPS` 极限多核吞吐、HTTP/3 完整支持）；
+- 无预编译原生二进制、设置 `MOONTIDE_BACKEND=js` 或在 TypeScript/Vitest 中直接 `import` 时，运行由 MoonBit JS 后端编译出的同一套纯核与异步 `runner`，`check` / `test` / `bench` / `mock` 功能语义、HDR 直方图与退出码 `0/1/2/3` 保持完全一致。
+
 ---
 
 ## 4. 本地开发排障

@@ -71,9 +71,11 @@ pub(all) suberror TransportError {
 }
 
 ///|
-/// Target-agnostic transport boundary separating execution logic from host I/O.
+/// Target-agnostic async transport boundary separating execution logic from host I/O.
+/// Native implementations bind to `moonbitlang/core/async`; JS implementations bind
+/// to Node.js (`node:http`/`undici`), Bun, or Browser `fetch` Promises.
 pub(open) trait Transport {
-  fn send(Self, HttpRequest) -> HttpResponse raise TransportError
+  async fn send(Self, HttpRequest) -> HttpResponse raise TransportError
 }
 
 ///|

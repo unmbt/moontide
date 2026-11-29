@@ -10,9 +10,9 @@ import {
 }
 
 // Values
-pub fn run_bench_document(@dsl.TideDocument, &@transport.Transport, BenchRunOptions) -> @reporter.BenchReport
+pub async fn run_bench_document(@dsl.TideDocument, &@transport.Transport, BenchRunOptions) -> @reporter.BenchReport noraise
 
-pub fn run_test_document(@dsl.TideDocument, &@transport.Transport, TestRunOptions) -> @reporter.FileTestReport
+pub async fn run_test_document(@dsl.TideDocument, &@transport.Transport, TestRunOptions) -> @reporter.FileTestReport noraise
 
 // Errors
 

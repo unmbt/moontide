@@ -45,6 +45,8 @@ moontide/
 ├── tui/                   # bench 实时仪表盘 & 交互调试器 (Milestone 2-3)   [native]
 ├── cli/                   # argparse 路由、退出码映射、.env 加载            [native]
 ├── cmd/moontide/          # 可执行二进制入口                                [native]
+├── npm/                   # @unmbt/moontide：Native 优先启动器 + JS 后端包 [npm/Node/Bun]
+├── .changeset/            # moonset 混合生态版本与发布配置                  [moonset]
 └── examples/              # 示例 .tide / .hurl 脚本
 ```
 
@@ -53,12 +55,15 @@ moontide/
 1. **纯核四包（`dsl`、`engine`、`stats`、`reporter`）严禁声明 `supported_targets = "native"`**：
    - 必须保持纯同步、零宿主 I/O，在 CI 中同时通过 `native`、`wasm-gc` 与 `js` 编译和测试。
    - 任何需要系统时间、随机数、文件读取（如 `jsonschema`、CSV、二进制请求体）的功能均通过纯接口/预加载数据传入。
-2. **协议隔离层（`transport`）**：
-   - 定义平台无关的 `Transport` Trait 与 `HttpRequest`/`HttpResponse`/`TimingBreakdown` 模型。
-   - Native 默认对接 `moonbitlang/core/async`（`http`/`tls`/`socket`/`websocket`），并在 M3–M4 按需接入 `moonhttp`/`moonquic`；Web Playground 对接浏览器 Fetch API；单元测试使用内存 `FakeTransport`。
-3. **宿主调度与表现层（`runner` / `tui` / `cli` / `cmd/moontide`）**：
-   - `runner` 负责并发调度、Cookie Jar 生命周期、重试退避、闭环/开环发包、Master-Worker 进程协调与 Mock Server。
-   - 严禁在 `cli` 或 `tui` 中复制 DSL 解析、断言求值或直方图统计逻辑。
+2. **双端异步协议隔离层（`transport` & `runner`）**：
+   - `transport` 定义平台无关的异步 `Transport` Trait（`async fn send`）与 `HttpRequest`/`HttpResponse`/`TimingBreakdown` 模型；`runner` 的核心编排同样保持 `async` 跨目标。
+   - Native 默认对接 `moonbitlang/core/async`（`http`/`tls`/`socket`/`websocket`），并在 M3–M4 按需接入 `moonhttp`/`moonquic`；Node.js / Bun 通过 JS FFI 对接 `node:http`/`node:https`（或 `undici`/`fetch`）；Web Playground 对接浏览器 Fetch API；单元测试使用内存 `FakeTransport`。
+3. **Native 优先 + npm JS 回退分发（详见 [ADR-006](decisions/006-native-first-and-npm-js-distribution.md)）**：
+   - `npm/` 发布的 `@unmbt/moontide` 入口（`npm/bin/moontide.mjs`）优先拉起对应平台的预编译 Native 二进制以获得 `<15ms` 冷启动与最高压测吞吐；在无原生二进制的平台、设置 `MOONTIDE_BACKEND=js` 或作为 JS/TS SDK 导入时，自动运行 MoonBit JS 后端编译产物。
+   - MoonBit 模块（`moonbit:unmbt/moontide`）与 npm 包（`npm:@unmbt/moontide`）由 `moonset` 混合 workspace 统一管理版本、Changelog 与构建/发布顺序。
+4. **宿主调度与表现层（`tui` / `cli` / `cmd/moontide`）**：
+   - `runner` 的多进程 Master-Worker 协调与 Native 专用信号/文件适配限制在 Native 目标；Node.js / Bun 侧通过轻量 JS 宿主壳接入同一套 `runner` 与纯核。
+   - 严禁在 `cli`、`tui` 或 `npm/` 包装层中复制 DSL 解析、断言求值或直方图统计逻辑。
 
 ---
 

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "baseBranch": "main",
+  "access": "public",
+  "changelog": {
+    "generator": "github",
+    "options": {
+      "repo": "unmbt/moontide"
+    }
+  },
+  "commit": {
+    "mode": "never"
+  },
+  "fixed": [
+    [
+      "moonbit:unmbt/moontide",
+      "npm:@unmbt/moontide"
+    ]
+  ],
+  "updateInternalDependencies": "patch",
+  "tag": {
+    "create": true,
+    "afterPublish": true,
+    "format": "v{version}",
+    "push": false
+  },
+  "publisher": {
+    "kind": "moon",
+    "registry": "default",
+    "dryRunFirst": true
+  },
+  "experimental": {
+    "mixedWorkspaces": {
+      "mode": "unified",
+      "workspaces": [
+        {
+          "id": "moonbit",
+          "ecosystem": "moonbit",
+          "root": ".",
+          "manager": "moon",
+          "includeRoot": true
+        },
+        {
+          "id": "npm",
+          "ecosystem": "npm",
+          "root": "npm",
+          "manager": "npm",
+          "includeRoot": true
+        }
+      ],
+      "units": {
+        "moonbit:unmbt/moontide": {
+          "publish": true,
+          "publisher": "moon",
+          "tagFormat": "v{version}"
+        },
+        "npm:@unmbt/moontide": {
+          "publish": true,
+          "publisher": "npm",
+          "tagFormat": "npm/{name}@{version}"
+        }
+      },
+      "bridges": [
+        {
+          "consumer": "npm:@unmbt/moontide",
+          "producer": "moonbit:unmbt/moontide",
+          "kind": "build",
+          "bump": "patch",
+          "waitFor": "build"
+        }
+      ],
+      "lockfiles": "verify-only"
+    }
+  }
+}

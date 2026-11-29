@@ -5,6 +5,11 @@ target/
 .moonagent/
 .repos/
 .moontide/
+.moonset/version-journal.json
+.moonset/publish-state.json
+.moonset/pack-results.json
+.moonset/pack-results-*.json
+npm/dist/
 *.log
 uncovered.log
 profile.json

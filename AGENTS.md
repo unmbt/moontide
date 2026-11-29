@@ -29,7 +29,7 @@
 2. **契约与 ADR 先行**：若涉及 DSL 语法、命令参数、JSON schema、数据模型或跨阶段决策，先更新 `docs/` 对应文档。修改已接受的设计决策时必须新建 ADR，严禁直接覆写历史 ADR。
 3. **Spec 声明与纯核测试先行**：先在目标包维护 `*_spec.mbt` 形式化契约（`declare` 声明，视作只读契约）并编写黑盒测试（`*_easy_test.mbt` / `*_mid_test.mbt` / `*_difficult_test.mbt`），确认无宿主 I/O 的纯核包（`dsl` / `engine` / `stats` / `reporter`）同时通过 `native`、`wasm-gc` 与 `js` 编译检查，再在独立实现文件中落地逻辑并接入 `transport` / `runner` / `tui` / `cli`。
 4. **严格门禁验证**：运行最窄测试后，必须通过与 CI 等效的严格检查（严禁用不带 `--deny-warn` 的 `moon check` 冒充通过）。
-5. **回写证据与文档**：在 [docs/requirements.md](docs/requirements.md) 更新状态（`Implemented`）与测试映射，运行 `moon info` 审查 `pkg.generated.mbti` 差异，并同步更新必要的示例与 FAQ。
+5. **回写证据与变更集**：在 [docs/requirements.md](docs/requirements.md) 更新状态（`Implemented`）与测试映射，运行 `moon info` 审查 `pkg.generated.mbti` 差异；面向用户的改动通过 `moonset add` 在 `.changeset/` 记录变更集（统一管理 `moonbit:unmbt/moontide` 与 `npm:@unmbt/moontide`），**严禁手工编辑 `.moonset/` 下的临时状态文件**。
 
 ## 3. 不可变设计原则、兼容性与安全红线
 
@@ -69,12 +69,13 @@ cmd/moontide ──▶ cli ──▶ runner (+ tui) ──▶ transport (Trait +
   - `engine/`：变量模板求值、内置动态函数接口（通过注入 `Rng`/`Clock` 保持确定性）、Capture 提取器与 Assert 求值引擎。
   - `stats/`：HDR Histogram、分位数计算、分步骤聚合、阈值门禁判定、Worker IPC 增量编解码。
   - `reporter/`：终端摘要、JSON、JUnit XML 与单文件 HTML 报告纯文本/结构化渲染器。
-- **协议抽象边界**：
-  - `transport/`：纯 `Transport` Trait 与 HTTP 请求/响应/耗时拆解模型（跨目标）；Native 异步实现与连接池置于独立子包或按目标编译文件。
-- **宿主运行时层（`native`）**：
-  - `runner/`：功能测试编排器、闭环/开环压测调度器、Master-Worker 多进程协调与 IPC 管道、Mock Server。
+- **协议与异步调度抽象边界（跨目标）**：
+  - `transport/`：纯异步 `Transport` Trait（`async fn send`）与 HTTP 请求/响应/耗时拆解模型；Native 侧对接 `core/async`，Node.js / Bun 侧通过 JS FFI 对接 `node:http` / `undici` / `fetch`。
+  - `runner/`：跨目标异步功能测试编排与压测核心调度；Master-Worker 多进程协调、IPC 管道与 Native 文件/信号适配置于 `native` 专用文件。
+- **Native CLI 与 npm 双模分发层**：
   - `tui/`：`bench` 实时 TUI 仪表盘与 `tui` 交互式单步调试器。
-  - `cli/` & `cmd/moontide/`：CLI 参数解析、退出码映射与可执行入口。
+  - `cli/` & `cmd/moontide/`：Native CLI 参数解析、退出码映射与可执行入口。
+  - `npm/`：`@unmbt/moontide` npm 包（Native 优先启动器 + MoonBit JS 后端回退 + JS/TS SDK），与根 `moon.mod` 由 `moonset` 统一治理（见 [ADR-006](docs/decisions/006-native-first-and-npm-js-distribution.md)）。
 
 ## 5. MoonBit 编码与测试约定
 
@@ -101,4 +102,4 @@ moon info && moon fmt --check
 | Target-Agnostic 纯核（`dsl/`、`engine/`、`stats/`、`reporter/`） | `moon check --target wasm-gc --deny-warn` 与 `moon check --target js --deny-warn`（实现后补跑对应 `moon test`） |
 | 已有实现的包 | `moon test --target native`（纯核同时跑 `moon test --target wasm-gc`） |
 | CLI / `runner/` / `transport/` | `moon build --target native --release` 与本地回环集成测试 |
-| `moon.mod` 或公共 API | `moon info` 检查 `pkg.generated.mbti` 差异 |
+| `moon.mod`、`npm/package.json` 或公共 API | `moon info` 检查 `pkg.generated.mbti` 差异，并执行 `moonset status --verbose` 验证混合 workspace 契约 |

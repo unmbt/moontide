@@ -35,17 +35,17 @@ pub(all) struct BenchRunOptions {
 }
 
 ///|
-/// Execute a parsed `TideDocument` sequentially against an injected `Transport`.
-declare pub fn run_test_document(
+/// Execute a parsed `TideDocument` sequentially against an injected async `Transport`.
+declare pub async fn run_test_document(
   doc : @dsl.TideDocument,
   transport : &@transport.Transport,
   options : TestRunOptions,
-) -> @reporter.FileTestReport
+) -> @reporter.FileTestReport noraise
 
 ///|
-/// Execute a benchmark scenario document against an injected `Transport`.
-declare pub fn run_bench_document(
+/// Execute a benchmark scenario document against an injected async `Transport`.
+declare pub async fn run_bench_document(
   doc : @dsl.TideDocument,
   transport : &@transport.Transport,
   options : BenchRunOptions,
-) -> @reporter.BenchReport
+) -> @reporter.BenchReport noraise
