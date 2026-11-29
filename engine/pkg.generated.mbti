@@ -1,0 +1,75 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/engine"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "unmbt/moontide/dsl",
+  "unmbt/moontide/transport",
+}
+
+// Values
+pub fn build_http_request(@dsl.RequestSpec, EvalContext, DynamicHooks) -> @transport.HttpRequest raise EvalError
+
+pub fn evaluate_entry(@dsl.Entry, @transport.HttpResponse, EvalContext, run_asserts? : Bool) -> EntryEvaluation raise EvalError
+
+pub fn render_template(String, EvalContext, DynamicHooks) -> String raise EvalError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror EvalError {
+  UnboundVariable(name~ : String)
+  UnknownFunction(name~ : String)
+  InvalidFunctionArgs(name~ : String, detail~ : String)
+  InvalidJsonPath(path~ : String, detail~ : String)
+  CaptureNotFound(name~ : String, detail~ : String)
+  InvalidBodyEncoding(detail~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AssertOutcome {
+  passed : Bool
+  query_display : String
+  expected_display : String
+  actual_display : String
+  message : String?
+  span : @dsl.SourceSpan
+}
+
+pub(all) struct DynamicHooks {
+  now_ms : () -> Int64
+  next_u64 : () -> UInt64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EntryEvaluation {
+  entry_index : Int32
+  status_matched : Bool
+  captures : Map[String, Value]
+  asserts : Array[AssertOutcome]
+  passed : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvalContext {
+  vars : Map[String, Value]
+  cookies : Map[String, String]
+  secret_keys : Array[String]
+}
+pub fn EvalContext::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Value {
+  Null
+  Bool(Bool)
+  Int(Int64)
+  Float(Double)
+  Str(String)
+  Bytes(Bytes)
+  Json(@json.Json)
+}
+
+// Type aliases
+
+// Traits

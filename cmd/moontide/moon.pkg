@@ -1,0 +1,7 @@
+pkgtype(kind: "executable")
+
+import {
+  "unmbt/moontide" @lib,
+}
+
+supported_targets = "native"

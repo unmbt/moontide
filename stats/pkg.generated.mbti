@@ -1,0 +1,94 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/stats"
+
+import {
+  "moonbitlang/core/debug",
+  "unmbt/moontide/dsl",
+}
+
+// Values
+pub fn decode_delta_frame(Bytes) -> WorkerDeltaFrame raise StatsError
+
+pub fn encode_delta_frame(WorkerDeltaFrame) -> Bytes
+
+pub fn evaluate_thresholds(BenchSummary, Array[@dsl.ThresholdRule]) -> Array[ThresholdEvaluation]
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror StatsError {
+  InvalidConfig(detail~ : String)
+  OutOfRange(value_us~ : Int64, max_us~ : Int64)
+  IncompatibleHistograms(detail~ : String)
+  InvalidIpcFrame(detail~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchSummary {
+  elapsed_ms : Int64
+  total_requests : Int64
+  total_errors : Int64
+  total_bytes_received : Int64
+  rps : Double
+  throughput_bytes_per_sec : Double
+  status_codes : Map[Int32, Int64]
+  error_counts : Map[String, Int64]
+  latency : LatencySummary
+  steps : Array[StepMetrics]
+}
+
+pub type HdrHistogram
+pub fn HdrHistogram::count(Self) -> Int64
+pub fn HdrHistogram::merge(Self, Self) -> Unit raise StatsError
+pub fn HdrHistogram::new(max_value_us? : Int64, sigfigs? : Int32) -> Self raise StatsError
+pub fn HdrHistogram::percentile(Self, Double) -> Int64
+pub fn HdrHistogram::record(Self, Int64) -> Unit raise StatsError
+pub fn HdrHistogram::summary(Self) -> LatencySummary
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LatencySummary {
+  count : Int64
+  min_us : Int64
+  mean_us : Double
+  p50_us : Int64
+  p75_us : Int64
+  p90_us : Int64
+  p95_us : Int64
+  p99_us : Int64
+  p999_us : Int64
+  max_us : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StepMetrics {
+  step_index : Int32
+  step_name : String
+  requests : Int64
+  errors : Int64
+  rps : Double
+  latency : LatencySummary
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ThresholdEvaluation {
+  rule_display : String
+  passed : Bool
+  actual_display : String
+  expected_display : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkerDeltaFrame {
+  worker_id : Int32
+  seq : Int64
+  delta_requests : Int64
+  delta_errors : Int64
+  delta_bytes : Int64
+  status_deltas : Map[Int32, Int64]
+  error_deltas : Map[String, Int64]
+  histogram_payload : Bytes
+}
+
+// Type aliases
+
+// Traits

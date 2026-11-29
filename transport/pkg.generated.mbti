@@ -1,0 +1,69 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/transport"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror TransportError {
+  DnsFailed(host~ : String, detail~ : String)
+  ConnectFailed(host~ : String, detail~ : String)
+  TlsFailed(detail~ : String)
+  Timeout(elapsed_ms~ : Int64)
+  ProtocolError(detail~ : String)
+  Cancelled
+  InvalidRequest(detail~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum HttpProtocol {
+  Http11
+  Http2
+  Http3
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HttpRequest {
+  http_method : String
+  url : String
+  headers : Array[(String, String)]
+  body : Bytes
+  timeout_ms : Int64
+  follow_redirects : Bool
+  insecure_tls : Bool
+  protocol : HttpProtocol
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HttpResponse {
+  protocol : HttpProtocol
+  status : Int32
+  headers : Array[(String, String)]
+  body : Bytes
+  timing : TimingBreakdown
+}
+pub fn HttpResponse::body_text(Self) -> String raise TransportError
+pub fn HttpResponse::header(Self, String) -> String?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TimingBreakdown {
+  dns_us : Int64
+  tcp_connect_us : Int64
+  tls_handshake_us : Int64
+  ttfb_us : Int64
+  body_transfer_us : Int64
+  total_us : Int64
+}
+pub fn TimingBreakdown::zero() -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait Transport {
+  fn send(Self, HttpRequest) -> HttpResponse raise TransportError
+}

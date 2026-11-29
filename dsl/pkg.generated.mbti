@@ -1,0 +1,231 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/dsl"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn check_document(TideDocument, provided_vars~ : Array[String]) -> Array[Diagnostic]
+
+pub fn format_document(TideDocument) -> String
+
+pub fn parse_document(String, file? : String) -> TideDocument raise ParseError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ParseError {
+  UnexpectedToken(message~ : String, span~ : SourceSpan)
+  UnexpectedEof(expected~ : String, span~ : SourceSpan)
+  InvalidSection(name~ : String, span~ : SourceSpan)
+  InvalidThreshold(detail~ : String, span~ : SourceSpan)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AssertSpec {
+  query : QueryExpr
+  negated : Bool
+  predicate : Predicate
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AssertValue {
+  Null
+  Bool(Bool)
+  Int(Int64)
+  Float(Double)
+  Str(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchConfig {
+  concurrency : Int32?
+  duration_ms : Int64?
+  requests : Int64?
+  rate_per_sec : Double?
+  warmup_ms : Int64?
+  workers : Int32?
+  assert_enabled : Bool?
+  thresholds : Array[ThresholdRule]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CaptureSpec {
+  name : String
+  query : QueryExpr
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Diagnostic {
+  severity : DiagnosticSeverity
+  code : String
+  message : String
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiagnosticSeverity {
+  Error
+  Warning
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Entry {
+  index : Int32
+  request : RequestSpec
+  response : ResponseSpec?
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EntryOptions {
+  name : String?
+  timeout_ms : Int64?
+  delay_ms : Int64?
+  retry : Int32?
+  retry_interval_ms : Int64?
+  location : Bool?
+  insecure : Bool?
+}
+pub fn EntryOptions::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HttpMethod {
+  Get
+  Head
+  Post
+  Put
+  Delete
+  Connect
+  Options
+  Trace
+  Patch
+  Custom(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HttpVersionMatcher {
+  Any
+  Http10
+  Http11
+  Http2
+  Http3
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KeyValue {
+  key : String
+  value : String
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Predicate {
+  Equal(AssertValue)
+  NotEqual(AssertValue)
+  GreaterThan(AssertValue)
+  GreaterOrEqual(AssertValue)
+  LessThan(AssertValue)
+  LessOrEqual(AssertValue)
+  StartsWith(String)
+  EndsWith(String)
+  Contains(String)
+  Matches(String)
+  Exists
+  IsString
+  IsNumber
+  IsCollection
+  CountEqual(Int32)
+  JsonSchema(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QueryExpr {
+  Status
+  Duration
+  Header(String)
+  Cookie(String)
+  JsonPath(String)
+  XPath(String)
+  Css(String)
+  Regex(String)
+  Body
+  Bytes
+  Sha256
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestBody {
+  Empty
+  Text(String)
+  Json(String)
+  Form(Array[KeyValue])
+  FileRef(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequestSpec {
+  http_method : HttpMethod
+  url : String
+  headers : Array[KeyValue]
+  query_params : Array[KeyValue]
+  body : RequestBody
+  options : EntryOptions
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ResponseSpec {
+  version : HttpVersionMatcher
+  status : StatusMatcher
+  captures : Array[CaptureSpec]
+  asserts : Array[AssertSpec]
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SourceSpan {
+  file : String
+  line : Int32
+  column : Int32
+  offset : Int32
+  length : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StatusMatcher {
+  Any
+  Exact(Int32)
+  Class(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ThresholdOp {
+  Lt
+  Lte
+  Gt
+  Gte
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ThresholdRule {
+  metric : String
+  op : ThresholdOp
+  value : Double
+  unit : String
+  span : SourceSpan
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TideDocument {
+  file : String
+  entries : Array[Entry]
+  bench : BenchConfig?
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,58 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/reporter"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "unmbt/moontide/engine",
+  "unmbt/moontide/stats",
+}
+
+// Values
+pub fn redact_headers(Array[(String, String)]) -> Array[(String, String)]
+
+pub fn render_bench_console(BenchReport, color? : Bool) -> String
+
+pub fn render_bench_json(BenchReport) -> @json.Json
+
+pub fn render_junit_xml(TestReport) -> String
+
+pub fn render_test_console(TestReport, color? : Bool) -> String
+
+pub fn render_test_json(TestReport) -> @json.Json
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchReport {
+  generated_at : String
+  target : String
+  exit_code : Int32
+  summary : @stats.BenchSummary
+  thresholds : Array[@stats.ThresholdEvaluation]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FileTestReport {
+  file : String
+  passed : Bool
+  elapsed_ms : Int64
+  entries : Array[@engine.EntryEvaluation]
+  error : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TestReport {
+  generated_at : String
+  exit_code : Int32
+  total_files : Int32
+  passed_files : Int32
+  failed_files : Int32
+  elapsed_ms : Int64
+  files : Array[FileTestReport]
+}
+
+// Type aliases
+
+// Traits

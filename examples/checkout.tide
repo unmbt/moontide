@@ -1,0 +1,46 @@
+# 示例：多步有状态业务链路（登录 -> 捕获 Token -> 创建订单）+ 压测门禁
+# 运行功能测试：moontide test examples/checkout.tide --var base_url=http://127.0.0.1:8080 --var user=alice --var pass=secret
+# 运行场景压测：moontide bench examples/checkout.tide --var base_url=http://127.0.0.1:8080 --var user=alice --var pass=secret
+
+# Step 1: 登录并捕获 Token 与会话 Cookie
+POST {{base_url}}/api/v1/login
+Content-Type: application/json
+[Options]
+name: login
+{
+  "username": "{{user}}",
+  "password": "{{pass}}"
+}
+HTTP 200
+[Captures]
+token: jsonpath "$.data.token"
+session_id: cookie "JSESSIONID"
+[Asserts]
+jsonpath "$.code" == 0
+duration < 300
+
+# Step 2: 携带 Token 创建订单
+POST {{base_url}}/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+[Options]
+name: create-order
+{
+  "item_id": "{{random_int(1, 1000)}}",
+  "qty": 1,
+  "request_id": "{{uuid()}}"
+}
+HTTP 201
+[Asserts]
+jsonpath "$.order_id" matches "^ORD-[0-9]+$"
+jsonschema "schemas/order.schema.json"
+
+# 可选压测配置区块（任意 CLI 参数均可覆盖）
+[Bench]
+concurrency: 50
+duration: 30s
+rate: 500/s
+warmup: 3s
+thresholds:
+  p99 < 250ms
+  error_rate < 0.1%
