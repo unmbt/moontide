@@ -1,0 +1,22 @@
+pkgtype(kind: "foreign_library")
+
+supported_targets = "js"
+
+import {
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/js_async",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "unmbt/moontide" @lib,
+  "unmbt/moontide/cli",
+  "unmbt/moontide/dsl",
+  "unmbt/moontide/engine",
+  "unmbt/moontide/reporter",
+  "unmbt/moontide/runner",
+  "unmbt/moontide/transport",
+}
+
+options(
+  link: { "js": { "format": "esm" } },
+)

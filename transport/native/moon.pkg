@@ -1,0 +1,14 @@
+supported_targets = "native"
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/tls",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/compress/zlib",
+  "unmbt/moontide/transport",
+}
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/compress/zlib" ],
+)

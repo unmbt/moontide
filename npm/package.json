@@ -33,6 +33,9 @@
     "mt": "./bin/moontide.mjs"
   },
   "main": "./dist/index.mjs",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
   "exports": {
     ".": {
       "import": "./dist/index.mjs"

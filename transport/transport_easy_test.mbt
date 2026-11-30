@@ -49,4 +49,7 @@ test "API-002 easy: custom async Transport trait type-checks for Native and JS" 
   }
   assert_eq(fake.response.status, 200)
   assert_eq(fake.response.timing.total_us, 4500L)
+  assert_eq(fake.response.header("content-type"), Some("application/json"))
+  assert_eq(fake.response.header("X-Missing"), None)
+  assert_eq(fake.response.body_text(), "{\"ok\":true}")
 }

@@ -1,7 +1,8 @@
 pkgtype(kind: "executable")
 
 import {
-  "unmbt/moontide" @lib,
+  "moonbitlang/core/env",
+  "unmbt/moontide/cli",
 }
 
 supported_targets = "native"

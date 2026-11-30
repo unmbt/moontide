@@ -15,3 +15,5 @@ uncovered.log
 profile.json
 *.trace
 node_modules/
+hurl/
+oha/

@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/transport/native"
+
+import {
+  "unmbt/moontide/transport",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct NativeHttpTransport {
+  // private fields
+}
+pub fn NativeHttpTransport::close(Self) -> Unit
+pub fn NativeHttpTransport::new(proxy_url? : String, max_idle_per_origin? : Int32, max_redirects? : Int32) -> Self
+pub impl @transport.Transport for NativeHttpTransport
+
+// Type aliases
+
+// Traits

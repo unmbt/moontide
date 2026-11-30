@@ -12,6 +12,10 @@ pub fn format_document(TideDocument) -> String
 
 pub fn parse_document(String, file? : String) -> TideDocument raise ParseError
 
+pub fn parse_duration_ms(String) -> Int64?
+
+pub fn parse_threshold_rule(String, file? : String) -> ThresholdRule raise ParseError
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {

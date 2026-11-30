@@ -1,0 +1,41 @@
+supported_targets = "native+js"
+
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "unmbt/moontide" @lib,
+  "unmbt/moontide/dsl",
+  "unmbt/moontide/engine",
+  "unmbt/moontide/reporter",
+  "unmbt/moontide/runner",
+  "unmbt/moontide/transport",
+}
+
+#cfg(target="native")
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/encoding/utf8",
+  "unmbt/moontide/transport/native" @native_http,
+}
+
+#cfg(target="js")
+import {
+  "moonbitlang/core/async/js_async",
+  "moonbitlang/core/bench",
+}
+
+#cfg(target="native")
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
+} for "test"
+
+options(
+  targets: {
+    "host.native.mbt": [ "native" ],
+    "host.js.mbt": [ "js" ],
+    "cli_integration_test.mbt": [ "native" ],
+  },
+)

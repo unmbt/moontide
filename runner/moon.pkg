@@ -1,6 +1,9 @@
 import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/bench",
   "unmbt/moontide/dsl",
   "unmbt/moontide/engine",
   "unmbt/moontide/reporter",
+  "unmbt/moontide/stats",
   "unmbt/moontide/transport",
 }

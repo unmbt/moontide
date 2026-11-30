@@ -37,7 +37,10 @@ pub(all) struct BenchSummary {
   steps : Array[StepMetrics]
 }
 
-pub type HdrHistogram
+pub struct HdrHistogram {
+  // private fields
+}
+pub fn HdrHistogram::bucket_array_len(Self) -> Int32
 pub fn HdrHistogram::count(Self) -> Int64
 pub fn HdrHistogram::merge(Self, Self) -> Unit raise StatsError
 pub fn HdrHistogram::new(max_value_us? : Int64, sigfigs? : Int32) -> Self raise StatsError

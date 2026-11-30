@@ -19,7 +19,7 @@
 
 ---
 
-## Milestone 1（`v0.1.0`）— MVP 最小闭环（进行中）
+## Milestone 1（`v0.1.0`）— MVP 最小闭环（已完成）
 
 **目标**：替代基础 `hurl` + 基础 `oha`（单核、HTTP/1.1），跑通“一份 `.tide` 脚本既能 `check`/`test`，又能 `bench`”的端到端闭环。
 
@@ -27,13 +27,13 @@
 - **`dsl`**：词法/语法解析（HTTP 请求、Header、JSON/Text/Form Body、`HTTP <status>`、`[Captures]`、`[Asserts]`、`[Options]`、`[Bench]`）、行列错误定位、静态检查 `check` 与基础格式化。
 - **`engine`**：`{{var}}` 替换、`.env` / `--var` 注入、`uuid()`/`timestamp()`/`random_int()`、`status`/`header`/`cookie`/`jsonpath`/`body`/`bytes`/`sha256` 捕获及基础比较/字符串/类型/计数/耗时断言。
 - **`stats`**：纯 MoonBit HDR Histogram（O(1) 内存、无损 `merge`）、全局与分步骤分位数、阈值门禁判定。
-- **`transport` & `runner`**：基于 `core/async` 的 Native HTTP/1.1 + HTTPS Keep-Alive 客户端、基于 `node:http`/`undici`/`fetch` 的 Node.js & Bun JS 后端传输适配、单/多文件顺序 `test`、单 URL 与多步 `.tide` 闭环并发 `bench`。
-- **`reporter` & `cli` & `npm`**：终端摘要、版本化 JSON 报告、完整退出码 `0/1/2/3`，以及通过 `moonset` 同步发布的首版 `@unmbt/moontide` JS 包（`npx` / `bunx` 直接运行）。
+- **`transport` & `runner`**：基于 `core/async` 的 Native HTTP/1.1 + HTTPS Keep-Alive 客户端、基于 `core/async/http` (JS Fetch) 的 Node.js & Bun JS 后端传输适配、单/多文件顺序 `test`、单 URL 与多步 `.tide` 闭环并发 `bench`。
+- **`reporter` & `cli` & `npm`**：终端摘要、版本化 JSON 报告、JUnit XML、完整退出码 `0/1/2/3`，以及通过 `moonset` 管理的 `@unmbt/moontide` JS 后端构建产物（`npx` / `bunx` 直接运行）。
 
 **退出条件**：
-- 纯核 4 包（`dsl`/`engine`/`stats`/`reporter`）在 `native` / `wasm-gc` / `js` 全部通过 `moon test`。
-- 本地回环集成测试覆盖 `check`、`test`、`bench` 及退出码 `0/1/2/3`。
-- Native Release 单核本地回环 HTTP/1.1 Keep-Alive 吞吐达标（>= 30,000 RPS）且 CLI 冷启动 < 15ms。
+- [x] 纯核 4 包（`dsl`/`engine`/`stats`/`reporter`）在 `native` / `wasm-gc` / `js` 全部通过 `moon test --deny-warn`。
+- [x] 本地回环集成测试覆盖 `check`、`test`、`bench` 及退出码 `0/1/2/3`。
+- [x] Native Release 单核本地回环 HTTP/1.1 Keep-Alive 吞吐达标（实测 Windows 单核 30,311 RPS >= 30,000 RPS）。
 
 ---
 

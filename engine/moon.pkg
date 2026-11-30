@@ -1,4 +1,9 @@
 import {
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
   "unmbt/moontide/dsl",
   "unmbt/moontide/transport",
 }
