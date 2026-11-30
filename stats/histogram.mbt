@@ -251,3 +251,61 @@ pub fn HdrHistogram::summary(self : HdrHistogram) -> LatencySummary {
 pub fn HdrHistogram::bucket_array_len(self : HdrHistogram) -> Int32 {
   self.counts.length()
 }
+
+///|
+/// Aggregate HDR Histogram buckets into `num_bins` evenly spaced `(upper_bound_us, count)` bins
+/// spanning `[min_value, max_value]` in O(1) memory (for live TUI and terminal histograms).
+pub fn HdrHistogram::distribution_buckets(
+  self : HdrHistogram,
+  num_bins~ : Int32 = 10,
+) -> Array[(Int64, Int64)] {
+  if self.total_count == 0L || num_bins <= 0 {
+    return []
+  }
+  let bins = if num_bins < 2 { 2 } else { num_bins }
+  let min_v = self.min_value
+  let max_v = self.max_value
+  if max_v <= min_v {
+    return [(max_v, self.total_count)]
+  }
+  let bin_counts = FixedArray::make(bins, 0L)
+  let span = (max_v - min_v).to_double()
+  let bins_d = bins.to_double()
+  fn place(val_us : Int64, cnt : Int64) {
+    if cnt <= 0L {
+      return
+    }
+    let ratio = (val_us - min_v).to_double() / span
+    let raw_idx = (ratio * bins_d).to_int()
+    let idx = if raw_idx < 0 {
+      0
+    } else if raw_idx >= bins {
+      bins - 1
+    } else {
+      raw_idx
+    }
+    bin_counts[idx] = bin_counts[idx] + cnt
+  }
+  for sub in 0..<self.sub_bucket_count {
+    let c = self.counts[sub]
+    if c > 0L {
+      place(self.value_from_index(0, sub), c)
+    }
+  }
+  for b in 1..<self.bucket_count {
+    let base = b << self.sub_bucket_half_count_magnitude
+    for sub in self.sub_bucket_half_count..<self.sub_bucket_count {
+      let c = self.counts[base + sub]
+      if c > 0L {
+        place(self.value_from_index(b, sub), c)
+      }
+    }
+  }
+  let out : Array[(Int64, Int64)] = []
+  let step = span / bins_d
+  for i in 0..<bins {
+    let upper = min_v + (step * (i + 1).to_double()).to_int64()
+    out.push((if upper > max_v { max_v } else { upper }, bin_counts[i]))
+  }
+  out
+}

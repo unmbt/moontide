@@ -417,6 +417,17 @@ impl @transport.Transport for JsCliTransport with fn send(self, req) {
 }
 
 ///|
+extern "js" fn js_is_tty() -> Bool =
+  #| () => {
+  #|   return Boolean(typeof process !== "undefined" && process.stdout && process.stdout.isTTY && process.stdin && process.stdin.isTTY);
+  #| }
+
+///|
+fn host_is_tty() -> Bool {
+  js_is_tty()
+}
+
+///|
 fn host_create_transport(
   proxy_url : String?,
   max_idle : Int32,
@@ -425,4 +436,15 @@ fn host_create_transport(
   ignore(max_idle)
   let t : JsCliTransport = { max_redirects: 10, }
   (t as &@transport.Transport, () => ())
+}
+
+///|
+async fn host_run_bench(
+  doc : @dsl.TideDocument,
+  transport : &@transport.Transport,
+  opts : @runner.BenchRunOptions,
+  use_tui : Bool,
+) -> @reporter.BenchReport noraise {
+  ignore(use_tui)
+  @runner.run_bench_document(doc, transport, opts)
 }

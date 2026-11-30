@@ -8,11 +8,21 @@ import {
 // Values
 pub fn check_document(TideDocument, provided_vars~ : Array[String]) -> Array[Diagnostic]
 
+pub fn extract_csv_paths(TideDocument) -> Array[String]
+
+pub fn extract_file_ref_paths(TideDocument) -> Array[String]
+
+pub fn extract_schema_paths(TideDocument) -> Array[String]
+
 pub fn format_document(TideDocument) -> String
 
 pub fn parse_document(String, file? : String) -> TideDocument raise ParseError
 
 pub fn parse_duration_ms(String) -> Int64?
+
+pub fn parse_multipart_file_ref(String) -> (String, String?)?
+
+pub fn parse_rate_per_sec(String) -> Double?
 
 pub fn parse_threshold_rule(String, file? : String) -> ThresholdRule raise ParseError
 
@@ -139,9 +149,12 @@ pub(all) enum Predicate {
   Contains(String)
   Matches(String)
   Exists
+  IsEmpty
   IsString
   IsNumber
+  IsBoolean
   IsCollection
+  IsObject
   CountEqual(Int32)
   JsonSchema(String)
 }
@@ -168,6 +181,9 @@ pub(all) enum RequestBody {
   Json(String)
   Form(Array[KeyValue])
   FileRef(String)
+  Multipart(Array[KeyValue])
+  Base64(String)
+  Hex(String)
 }
 
 #derive(Eq, @debug.Debug)

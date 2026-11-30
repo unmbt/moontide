@@ -317,6 +317,49 @@ fn Cursor::read_quoted_string(self : Cursor) -> String raise ParseError {
 }
 
 ///|
+/// Read either a `"..."` quoted string or a `/.../` regex literal (Hurl compatibility).
+fn Cursor::read_regex_or_quoted_string(
+  self : Cursor,
+) -> String raise ParseError {
+  if self.peek() == Some(47) {
+    // '/' regex literal
+    let start = self.save()
+    ignore(self.advance())
+    let buf = StringBuilder()
+    for ;; {
+      match self.advance() {
+        None =>
+          raise ParseError::UnexpectedEof(
+            expected="closing '/'",
+            span=self.span_from(start),
+          )
+        Some(47) => return buf.to_string()
+        Some(10) | Some(13) =>
+          raise ParseError::UnexpectedToken(
+            message="unterminated regex literal",
+            span=self.span_from(start),
+          )
+        Some(92) =>
+          match self.advance() {
+            None =>
+              raise ParseError::UnexpectedEof(
+                expected="escape character in regex",
+                span=self.span_from(start),
+              )
+            Some(47) => buf.write_char('/')
+            Some(other) => {
+              buf.write_char('\\')
+              buf.write_char(other.to_int().unsafe_to_char())
+            }
+          }
+        Some(c) => buf.write_char(c.to_int().unsafe_to_char())
+      }
+    }
+  }
+  self.read_quoted_string()
+}
+
+///|
 /// Read an identifier matching `[A-Za-z0-9_.-]+`.
 fn Cursor::read_word(self : Cursor) -> String {
   let start = self.offset

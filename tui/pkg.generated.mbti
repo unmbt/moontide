@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "unmbt/moontide/tui"
+
+import {
+  "mizchi/signals/ui",
+  "moonbitlang/core/debug",
+  "unmbt/moontide/dsl",
+  "unmbt/moontide/reporter",
+  "unmbt/moontide/runner",
+  "unmbt/moontide/transport",
+  "unmbt/tui/vnode",
+}
+
+// Values
+pub fn build_bench_dashboard(BenchTuiState, Int32, Int32) -> @ui.Node[@vnode.TuiEvent, @vnode.TuiAttrValue]
+
+pub fn is_interactive_tty() -> Bool
+
+pub fn parse_hotkey(String) -> TuiAction
+
+pub fn render_bench_frame(BenchTuiState, Int32, Int32) -> String
+
+pub async fn run_bench_with_tui(@dsl.TideDocument, &@transport.Transport, @runner.BenchRunOptions) -> @reporter.BenchReport noraise
+
+// Errors
+
+// Types and methods
+pub struct BenchTuiState {
+  mut active_tab : BenchViewTab
+  mut paused : Bool
+  mut tick : Int32
+  mut status_notice : String
+  mut latest : @runner.LiveBenchSnapshot?
+}
+pub fn BenchTuiState::apply_action(Self, TuiAction, @runner.BenchController) -> Bool
+pub fn BenchTuiState::new() -> Self
+pub fn BenchTuiState::set_snapshot(Self, @runner.LiveBenchSnapshot) -> Unit
+pub fn BenchTuiState::set_tab(Self, BenchViewTab) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BenchViewTab {
+  Overview
+  Steps
+  SlowSamples
+}
+pub fn BenchViewTab::next(Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TuiAction {
+  None
+  AdjustUp
+  AdjustDown
+  NextTab
+  TogglePause
+  Quit
+}
+
+// Type aliases
+
+// Traits

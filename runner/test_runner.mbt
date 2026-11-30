@@ -161,3 +161,71 @@ pub async fn run_test_document(
     error: file_error,
   }
 }
+
+///|
+/// Execute multiple `TideDocument` files with bounded parallelism (`jobs >= 1`).
+/// Entries within each file always execute strictly sequentially; output order matches `docs`.
+pub async fn run_test_documents(
+  docs : Array[@dsl.TideDocument],
+  transport : &@transport.Transport,
+  options : TestRunOptions,
+  jobs~ : Int32 = 1,
+) -> Array[@reporter.FileTestReport] noraise {
+  let n = docs.length()
+  if n == 0 {
+    return []
+  }
+  if jobs <= 1 || n == 1 {
+    let out : Array[@reporter.FileTestReport] = []
+    for doc in docs {
+      let rep = run_test_document(doc, transport, options)
+      out.push(rep)
+      if !rep.passed && options.fail_fast {
+        break
+      }
+    }
+    return out
+  }
+  let worker_count = if jobs < n { jobs } else { n }
+  let slots : Array[@reporter.FileTestReport?] = Array::make(n, None)
+  let next_idx = Ref(0)
+  let stopped = Ref(false)
+  let res : Result[Unit, Error] = Ok(
+    @async.with_task_group(group => {
+      for _ in 0..<worker_count {
+        group.spawn_bg(
+          () => {
+            for ;; {
+              if stopped.val {
+                break
+              }
+              let idx = next_idx.val
+              if idx >= n {
+                break
+              }
+              next_idx.val = idx + 1
+              let rep = run_test_document(docs[idx], transport, options)
+              slots[idx] = Some(rep)
+              if !rep.passed && options.fail_fast {
+                stopped.val = true
+                break
+              }
+            }
+          },
+          allow_failure=true,
+        )
+      }
+    }),
+  ) catch {
+    e => Err(e)
+  }
+  ignore(res)
+  let out : Array[@reporter.FileTestReport] = []
+  for slot in slots {
+    match slot {
+      Some(r) => out.push(r)
+      None => ()
+    }
+  }
+  out
+}

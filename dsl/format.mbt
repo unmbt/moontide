@@ -61,7 +61,15 @@ fn format_query(q : QueryExpr) -> String {
     Cookie(s) => "cookie \{escape_quoted(s)}"
     JsonPath(s) => "jsonpath \{escape_quoted(s)}"
     XPath(s) => "xpath \{escape_quoted(s)}"
-    Css(s) => "css \{escape_quoted(s)}"
+    Css(s) =>
+      match s.find("\u0000attr=") {
+        Some(idx) => {
+          let sel = s[:idx].to_owned()
+          let attr = s[idx + 6:].to_owned()
+          "css \{escape_quoted(sel)} attr \{escape_quoted(attr)}"
+        }
+        None => "css \{escape_quoted(s)}"
+      }
     Regex(s) => "regex \{escape_quoted(s)}"
     Body => "body"
     Bytes => "bytes"
@@ -100,9 +108,12 @@ fn format_assert(a : AssertSpec) -> String {
     Contains(s) => "\{format_query(a.query)} \{neg}contains \{escape_quoted(s)}"
     Matches(s) => "\{format_query(a.query)} \{neg}matches \{escape_quoted(s)}"
     Exists => "\{format_query(a.query)} \{neg}exists"
+    IsEmpty => "\{format_query(a.query)} \{neg}isEmpty"
     IsString => "\{format_query(a.query)} \{neg}isString"
     IsNumber => "\{format_query(a.query)} \{neg}isNumber"
+    IsBoolean => "\{format_query(a.query)} \{neg}isBoolean"
     IsCollection => "\{format_query(a.query)} \{neg}isCollection"
+    IsObject => "\{format_query(a.query)} \{neg}isObject"
     JsonSchema(path) => "jsonschema \{escape_quoted(path)}"
   }
 }
@@ -201,6 +212,14 @@ pub fn format_document(doc : TideDocument) -> String {
       Json(raw) => buf.write_string("\{raw}\n")
       Text(raw) => buf.write_string("```\n\{raw}\n```\n")
       FileRef(path) => buf.write_string("file,\{path};\n")
+      Multipart(kvs) => {
+        buf.write_string("[MultipartFormData]\n")
+        for kv in kvs {
+          buf.write_string("\{kv.key}: \{kv.value}\n")
+        }
+      }
+      Base64(data) => buf.write_string("base64,\{data};\n")
+      Hex(data) => buf.write_string("hex,\{data};\n")
     }
     match entry.response {
       None => ()

@@ -71,6 +71,9 @@ pub(all) enum RequestBody {
   Json(String)
   Form(Array[KeyValue])
   FileRef(String)
+  Multipart(Array[KeyValue])
+  Base64(String)
+  Hex(String)
 }
 
 ///|
@@ -176,9 +179,12 @@ pub(all) enum Predicate {
   Contains(String)
   Matches(String)
   Exists
+  IsEmpty
   IsString
   IsNumber
+  IsBoolean
   IsCollection
+  IsObject
   CountEqual(Int32)
   JsonSchema(String)
 }

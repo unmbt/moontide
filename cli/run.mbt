@@ -9,6 +9,22 @@ async fn write_stderr(text : String) -> Unit {
 }
 
 ///|
+fn is_ci_env() -> Bool {
+  match host_get_env("CI") {
+    Some(v) if !v.is_empty() && v != "false" && v != "0" => true
+    _ => false
+  }
+}
+
+///|
+fn should_enable_tui(no_tui : Bool, json_to_stdout : Bool) -> Bool {
+  if no_tui || json_to_stdout || is_ci_env() {
+    return false
+  }
+  host_is_tty()
+}
+
+///|
 fn resolve_color(mode : ColorMode) -> Bool {
   match mode {
     Always => true
@@ -16,11 +32,7 @@ fn resolve_color(mode : ColorMode) -> Bool {
     Auto =>
       match host_get_env("NO_COLOR") {
         Some(v) if !v.is_empty() => false
-        _ =>
-          match host_get_env("CI") {
-            Some(v) if v == "true" || v == "1" => false
-            _ => false
-          }
+        _ => if is_ci_env() { false } else { host_is_tty() }
       }
   }
 }
@@ -336,6 +348,7 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
     }
     Test(
       files~,
+      jobs~,
       fail_fast~,
       retry~,
       retry_interval_ms~,
@@ -420,27 +433,27 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
         hooks,
       }
       let suite_start = @env.now().reinterpret_as_int64()
-      let file_reports : Array[@reporter.FileTestReport] = []
+      let file_reports = @runner.run_test_documents(
+        docs,
+        transport,
+        opts,
+        jobs~,
+      )
       let mut passed_files : Int32 = 0
       let mut failed_files : Int32 = 0
-      for doc in docs {
-        let f_rep = @runner.run_test_document(doc, transport, opts)
+      for f_rep in file_reports {
         if global.verbose && report_json != Some("-") {
           for ev in f_rep.entries {
             let status_tag = if ev.passed { "OK" } else { "FAIL" }
             write_stdout(
-              "  [\{status_tag}] \{doc.file} entry #\{ev.entry_index + 1} (captures=\{ev.captures.length()}, asserts=\{ev.asserts.length()})\n",
+              "  [\{status_tag}] \{f_rep.file} entry #\{ev.entry_index + 1} (captures=\{ev.captures.length()}, asserts=\{ev.asserts.length()})\n",
             )
           }
         }
-        file_reports.push(f_rep)
         if f_rep.passed {
           passed_files = passed_files + 1
         } else {
           failed_files = failed_files + 1
-          if fail_fast {
-            break
-          }
         }
       }
       let suite_elapsed = @env.now().reinterpret_as_int64() - suite_start
@@ -496,6 +509,8 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
       concurrency~,
       duration_ms~,
       requests~,
+      rate_per_sec~,
+      rate_distribution~,
       warmup_ms~,
       assert_enabled~,
       thresholds~,
@@ -505,6 +520,7 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
       location~,
       insecure~,
       proxy~,
+      no_tui~,
       report_json~,
       global~,
     ) => {
@@ -547,9 +563,22 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
       let doc_conc = doc.bench.bind(b => b.concurrency)
       let doc_dur = doc.bench.bind(b => b.duration_ms)
       let doc_reqs = doc.bench.bind(b => b.requests)
+      let doc_rate = doc.bench.bind(b => b.rate_per_sec)
       let doc_warmup = doc.bench.bind(b => b.warmup_ms)
       let doc_assert = doc.bench.bind(b => b.assert_enabled)
       let eff_conc = concurrency.unwrap_or(doc_conc.unwrap_or(50))
+      let eff_rate : Double? = match rate_per_sec {
+        Some(r) => Some(r)
+        None => if concurrency is Some(_) { None } else { doc_rate }
+      }
+      let load_model : @runner.LoadModel = match eff_rate {
+        Some(qps) =>
+          match rate_distribution {
+            Const => @runner.LoadModel::OpenConstantRate(qps~)
+            Poisson => @runner.LoadModel::OpenPoissonRate(qps~)
+          }
+        None => @runner.LoadModel::ClosedConcurrency(eff_conc)
+      }
       let eff_reqs : Int64? = match requests {
         Some(r) => Some(r)
         None => if duration_ms is Some(_) { None } else { doc_reqs }
@@ -593,7 +622,7 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
       )
       defer close_transport()
       let bench_opts : @runner.BenchRunOptions = {
-        load_model: @runner.LoadModel::ClosedConcurrency(eff_conc),
+        load_model,
         duration_ms: eff_dur,
         max_iterations: eff_reqs,
         warmup_ms: eff_warmup,
@@ -603,8 +632,9 @@ pub async fn run_cli(args : Array[String]) -> Int32 {
         variables: vars,
         hooks: make_live_hooks(),
       }
-      let report = @runner.run_bench_document(doc, transport, bench_opts)
       let json_to_stdout = report_json == Some("-")
+      let use_tui = should_enable_tui(no_tui, json_to_stdout)
+      let report = host_run_bench(doc, transport, bench_opts, use_tui)
       if !json_to_stdout {
         write_stdout(
           @reporter.render_bench_console(

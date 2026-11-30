@@ -72,6 +72,59 @@ fn is_builtin_fn_expr(expr : String) -> (Bool, String?) {
 }
 
 ///|
+fn extract_csv_arg_path(expr : String) -> String? {
+  match expr.find("(") {
+    None => None
+    Some(open_idx) => {
+      if !expr.has_suffix(")") {
+        return None
+      }
+      let fn_name = expr[:open_idx].trim().to_owned()
+      if fn_name != "csv" {
+        return None
+      }
+      let args_str = expr[open_idx + 1:expr.length() - 1].trim().to_owned()
+      let first_arg = match args_str.find(",") {
+        Some(comma) => args_str[:comma].trim().to_owned()
+        None => args_str
+      }
+      if first_arg.length() >= 2 &&
+        (
+          (first_arg.has_prefix("\"") && first_arg.has_suffix("\"")) ||
+          (first_arg.has_prefix("'") && first_arg.has_suffix("'"))
+        ) {
+        Some(first_arg[1:first_arg.length() - 1].to_owned())
+      } else if !first_arg.is_empty() {
+        Some(first_arg)
+      } else {
+        None
+      }
+    }
+  }
+}
+
+///|
+/// Parse a multipart file value like `file,path/to/a.txt;` or `file,path/to/a.txt; text/plain`.
+pub fn parse_multipart_file_ref(val : String) -> (String, String?)? {
+  let trimmed = val.trim().to_owned()
+  if !trimmed.has_prefix("file,") {
+    return None
+  }
+  let rest = trimmed[5:].to_owned()
+  match rest.find(";") {
+    Some(semi) => {
+      let path = rest[:semi].trim().to_owned()
+      if path.is_empty() {
+        return None
+      }
+      let ct = rest[semi + 1:].trim().to_owned()
+      Some((path, if ct.is_empty() { None } else { Some(ct) }))
+    }
+    None => None
+  }
+}
+
+///|
 fn check_template_vars(
   template : String,
   bound : Map[String, Bool],
@@ -93,7 +146,19 @@ fn check_template_vars(
       match fn_err {
         Some(msg) =>
           diags.push({ severity: Error, code: "E003", message: msg, span, })
-        None => ()
+        None =>
+          match extract_csv_arg_path(expr) {
+            Some(csv_path) =>
+              if has_path_traversal(csv_path) {
+                diags.push({
+                  severity: Error,
+                  code: "SEC002",
+                  message: "csv path '\{csv_path}' escapes file-root sandbox",
+                  span,
+                })
+              }
+            None => ()
+          }
       }
     } else if !bound.contains(expr) {
       diags.push({
@@ -213,6 +278,23 @@ pub fn check_document(
             span: req.span,
           })
         }
+      Multipart(kvs) =>
+        for kv in kvs {
+          check_template_vars(kv.key, bound, kv.span, diags)
+          match parse_multipart_file_ref(kv.value) {
+            Some((path, _)) =>
+              if has_path_traversal(path) {
+                diags.push({
+                  severity: Error,
+                  code: "SEC002",
+                  message: "multipart file reference '\{path}' escapes file-root sandbox",
+                  span: kv.span,
+                })
+              }
+            None => check_template_vars(kv.value, bound, kv.span, diags)
+          }
+        }
+      Base64(_) | Hex(_) => ()
     }
     match entry.response {
       None => ()
@@ -285,6 +367,26 @@ pub fn check_document(
           })
         _ => ()
       }
+      match b.rate_per_sec {
+        Some(r) if r <= 0.0 =>
+          diags.push({
+            severity: Error,
+            code: "E013",
+            message: "[Bench] rate must be > 0, got \{r}",
+            span: default_span,
+          })
+        _ => ()
+      }
+      match b.warmup_ms {
+        Some(w) if w < 0L =>
+          diags.push({
+            severity: Error,
+            code: "E014",
+            message: "[Bench] warmup must be >= 0, got \{w}",
+            span: default_span,
+          })
+        _ => ()
+      }
       for rule in b.thresholds {
         if !is_valid_threshold_metric(rule.metric) {
           diags.push({
@@ -298,4 +400,91 @@ pub fn check_document(
     }
   }
   diags
+}
+
+///|
+fn push_unique_str(arr : Array[String], s : String) -> Unit {
+  if !arr.contains(s) {
+    arr.push(s)
+  }
+}
+
+///|
+fn collect_csv_from_template(template : String, out : Array[String]) -> Unit {
+  for expr in extract_template_expressions(template) {
+    match extract_csv_arg_path(expr) {
+      Some(p) => push_unique_str(out, p)
+      None => ()
+    }
+  }
+}
+
+///|
+/// Collect all `{{csv("path"...)}}` file paths referenced anywhere in a `TideDocument`.
+pub fn extract_csv_paths(doc : TideDocument) -> Array[String] {
+  let out : Array[String] = []
+  for entry in doc.entries {
+    let req = entry.request
+    collect_csv_from_template(req.url, out)
+    for h in req.headers {
+      collect_csv_from_template(h.value, out)
+    }
+    for q in req.query_params {
+      collect_csv_from_template(q.key, out)
+      collect_csv_from_template(q.value, out)
+    }
+    match req.body {
+      Text(t) => collect_csv_from_template(t, out)
+      Json(j) => collect_csv_from_template(j, out)
+      Form(kvs) | Multipart(kvs) =>
+        for kv in kvs {
+          collect_csv_from_template(kv.key, out)
+          collect_csv_from_template(kv.value, out)
+        }
+      Empty | FileRef(_) | Base64(_) | Hex(_) => ()
+    }
+  }
+  out
+}
+
+///|
+/// Collect all `jsonschema "<path>"` paths referenced in a `TideDocument`.
+pub fn extract_schema_paths(doc : TideDocument) -> Array[String] {
+  let out : Array[String] = []
+  for entry in doc.entries {
+    match entry.response {
+      Some(resp) =>
+        for a in resp.asserts {
+          match a.predicate {
+            JsonSchema(p) =>
+              if !p.trim().has_prefix("{") {
+                push_unique_str(out, p)
+              }
+            _ => ()
+          }
+        }
+      None => ()
+    }
+  }
+  out
+}
+
+///|
+/// Collect all `file,<path>;` references from both direct FileRef bodies and `[MultipartFormData]` fields.
+pub fn extract_file_ref_paths(doc : TideDocument) -> Array[String] {
+  let out : Array[String] = []
+  for entry in doc.entries {
+    match entry.request.body {
+      FileRef(p) => push_unique_str(out, p)
+      Multipart(kvs) =>
+        for kv in kvs {
+          match parse_multipart_file_ref(kv.value) {
+            Some((p, _)) => push_unique_str(out, p)
+            None => ()
+          }
+        }
+      _ => ()
+    }
+  }
+  out
 }

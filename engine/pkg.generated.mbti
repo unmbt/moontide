@@ -13,7 +13,15 @@ pub fn build_http_request(@dsl.RequestSpec, EvalContext, DynamicHooks) -> @trans
 
 pub fn evaluate_entry(@dsl.Entry, @transport.HttpResponse, EvalContext, run_asserts? : Bool) -> EntryEvaluation raise EvalError
 
+pub fn preload_csv_data(EvalContext, String, String) -> Unit
+
+pub fn preload_json_schema(EvalContext, String, String) -> Unit
+
 pub fn render_template(String, EvalContext, DynamicHooks) -> String raise EvalError
+
+pub fn set_csv_row(EvalContext, Int64) -> Unit
+
+pub fn validate_json_schema(@json.Json, @json.Json) -> Result[Unit, String]
 
 // Errors
 #derive(Eq, @debug.Debug)

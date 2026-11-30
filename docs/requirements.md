@@ -1,6 +1,6 @@
 # 需求规格
 
-> 状态：Milestone 1（`v0.1.0` MVP）核心闭环已落地为 `Implemented`，纯核 4 包（`dsl`/`engine`/`stats`/`reporter`）与 `transport`/`runner` 在 `native`/`wasm-gc`/`js` 全目标通过严格门禁，Native CLI 与 `@unmbt/moontide` JS 后端完成回环集成验证；Milestone 2–4 需求处于 `Proposed` 规划状态，待下一阶段冻结。
+> 状态：Milestone 1（`v0.1.0` MVP）与 Milestone 2（`v0.2.0` 实时 TUI、开环负载模型、并行测试与完整断言生态）核心需求均已落地为 `Implemented`；纯核 4 包（`dsl`/`engine`/`stats`/`reporter`）在 `native`/`wasm-gc`/`js` 全目标通过严格门禁；Milestone 3–4 需求处于 `Proposed` 规划状态。
 
 ### 开发验证约束
 
@@ -55,14 +55,14 @@ moon info && moon fmt --check
 | FR-002 | 模板变量与内置动态函数 | 支持 `{{var}}` 替换、`--var` 与 `.env` 注入，以及 `{{uuid()}}`、`{{timestamp()}}`、`{{random_int(a,b)}}`；未定义变量在静态检查或运行前明确报错。 | M1 | `Implemented` | `engine/template.mbt`、`cli/env_file.mbt`、`engine/engine_*_test.mbt` |
 | FR-003 | 核心 Capture 与 Assert 引擎 | M1 支持 `status`/`header`/`cookie`/`jsonpath`/`body`/`bytes`/`sha256` 捕获，及 `==`/`!=`/`>`/`>=`/`<`/`<=`/`startsWith`/`endsWith`/`contains`/`exists`/`isString`/`isNumber`/`isCollection`/`count` 与 `duration` 断言。 | M1 | `Implemented` | `engine/evaluate.mbt`、`engine/jsonpath.mbt`、`engine/sha256.mbt`、`engine/engine_*_test.mbt` |
 | FR-004 | 静态检查（`check`）与格式化（`fmt`） | `check` 零网络 I/O 校验语法、重复区块与未绑定变量并输出行列诊断；`fmt` 输出规范化 `.tide` 源码且幂等。 | M1–M2 | `Implemented` | `dsl/check.mbt`、`dsl/format.mbt`、`dsl/dsl_*_test.mbt`、`cli/run.mbt` |
-| FR-005 | 功能测试编排（`test`） | 单文件顺序执行多 Entry 并隔离 Cookie Jar/变量上下文；支持多文件/glob、`--jobs` 并行、`--fail-fast`、Entry `[Options]`（`retry`/`retry-interval`/`delay`/`timeout`/`location`/`insecure`）与 `--very-verbose` 耗时拆解。 | M1–M2 | `Implemented` (M1 子集) | `runner/test_runner.mbt`、`cli/cli_integration_test.mbt` |
+| FR-005 | 功能测试编排（`test`） | 单文件顺序执行多 Entry 并隔离 Cookie Jar/变量上下文；支持多文件/glob、`--jobs` 并行、`--fail-fast`、Entry `[Options]`（`retry`/`retry-interval`/`delay`/`timeout`/`location`/`insecure`）与 `--very-verbose` 耗时拆解。 | M1–M2 | `Implemented` | `runner/test_runner.mbt`、`runner/runner_m2_test.mbt`、`cli/cli_integration_test.mbt` |
 | FR-006 | 单 URL 与多步场景压测（`bench`） | 支持直接传 URL（兼容 `oha` 参数 `-c`/`-z`/`-n`/`-q`/`-m`/`-H`/`-d`）或传 `.tide` 脚本；多步模式下每个 VU 独立维护 Cookie 与变量循环执行链路。 | M1 | `Implemented` | `runner/bench_runner.mbt`、`cli/cli_integration_test.mbt` |
 | FR-007 | HDR Histogram 统计与分步骤指标 | 计算全局总请求、RPS、吞吐量、状态码与错误分类、Min/Mean/P50/P75/P90/P95/P99/P99.9/Max，以及场景压测各 Step 独立 RPS/P99 与连接阶段耗时分布。 | M1 | `Implemented` | `stats/histogram.mbt`、`stats/stats_*_test.mbt` |
-| FR-008 | 闭环并发与开环恒定速率模型 | M1 实现闭环并发（固定 `N` 协程）；M2 实现开环恒定 QPS / 泊松发包（`--rate`）与 `warmup` 预热剔除，防止 Coordinated Omission。 | M1 (闭环) / M2 (开环) | `Implemented` (闭环) / `Proposed` (开环) | `runner/bench_runner.mbt`、`docs/decisions/003-hdr-histogram-and-open-closed-load.md` |
+| FR-008 | 闭环并发与开环恒定速率模型 | M1 实现闭环并发（固定 `N` 协程）；M2 实现开环恒定 QPS / 泊松发包（`--rate` / `--rate-distribution`）与 `warmup` 预热剔除，防止 Coordinated Omission。 | M1 (闭环) / M2 (开环) | `Implemented` | `runner/bench_runner.mbt`、`runner/runner_m2_test.mbt`、`docs/decisions/003-hdr-histogram-and-open-closed-load.md` |
 | FR-009 | 压测断言开关与性能门禁 | 压测默认校验 HTTP 状态码，传 `--assert` 时持续执行业务断言并单独归类错误；解析 `[Bench] thresholds` 或 CLI `--threshold`，不达标时以退出码 `3` 失败。 | M1–M2 | `Implemented` | `stats/thresholds.mbt`、`runner/bench_runner.mbt`、`cli/cli_integration_test.mbt` |
 | FR-010 | 终端报告与多格式导出 | M1 输出终端摘要与 JSON；M2 补齐 JUnit XML；M3 输出单文件交互式 HTML 报告（内嵌直方图/分位图表）。 | M1–M3 | `Implemented` (Console/JSON/JUnit) | `reporter/console.mbt`、`reporter/json.mbt`、`reporter/junit.mbt`、`reporter/reporter_*_test.mbt` |
-| FR-011 | 完整断言生态与数据驱动 | 接入 XPath / CSS Selector（`moonxml`）、正则 `matches`/`regex`（`regexp`）、`jsonschema`、Multipart 上传与 `{{csv("file.csv")}}` 数据驱动。 | M2 | `Proposed` | `docs/dsl-spec.md` |
-| FR-012 | `bench` 实时终端 TUI | 默认开启（`--no-tui` 可关闭），展示进度条、实时 RPS Sparkline、延迟直方图、分位表、状态码分布与错误流；支持 `+`/`-` 动态调速、`Tab` 切视图、`p` 暂停、`q` 优雅退出。 | M2 | `Proposed` | `docs/commands.md` |
+| FR-011 | 完整断言生态与数据驱动 | 支持 XPath / CSS Selector、正则 `matches`/`regex`（含捕获组）、`jsonschema`、Cookie Jar 完整语义、Multipart 文件上传与 `{{csv("file.csv")}}` 数据驱动。 | M2 | `Implemented` | `dsl/dsl_m2_test.mbt`、`engine/regex.mbt`、`engine/xml_html.mbt`、`engine/jsonschema.mbt`、`engine/csv.mbt`、`engine/cookies.mbt`、`engine/engine_m2_test.mbt` |
+| FR-012 | `bench` 实时终端 TUI | 默认开启（`--no-tui` 可关闭，非 TTY / CI 自动降级），基于 `unmbt/tui` 展示进度条、实时 RPS Sparkline、延迟直方图、分位表、状态码分布与错误流；支持 `+`/`-` 动态调速、`Tab` 切视图、`p` 暂停、`q` 优雅退出。 | M2 | `Implemented` | `tui/state.mbt`、`tui/dashboard.mbt`、`tui/session.mbt`、`tui/tui_test.mbt` |
 | FR-013 | Master-Worker 多核扩核压测 | `--workers <N>` 启动独立 Worker 进程运行 `core/async` 循环，每 200ms 通过 IPC 管道回传压缩增量 HDR Histogram 由 Master 无损合并。 | M3 | `Proposed` | `stats/stats_spec.mbt`、`docs/decisions/004-master-worker-multiprocess-bench.md` |
 | FR-014 | HTTP/1.1 + HTTPS 传输层 | 支持 HTTP/1.1、HTTPS (TLS)、Chunked、gzip/deflate 解压、HTTP/HTTPS Proxy 与 Keep-Alive 连接池复用，通过 `Transport` Trait 隔离底层运行时。 | M1 | `Implemented` | `transport/response.mbt`、`transport/native/client.mbt`、`cli/cli_integration_test.mbt` |
 | FR-015 | 现代协议扩展（HTTP/2、SSE、WS、HTTP/3） | M3 支持 HTTP/2 多路复用（`--http2`）、SSE 流式事件断言（适配 AI/LLM）与 WebSocket 收发断言；M4 支持 HTTP/3 (QUIC / `--http3`)。 | M3–M4 | `Proposed` | `docs/architecture.md` |

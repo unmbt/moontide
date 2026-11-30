@@ -12,6 +12,12 @@ priv enum OutputFormat {
 }
 
 ///|
+priv enum RateDistribution {
+  Const
+  Poisson
+}
+
+///|
 priv struct GlobalOpts {
   mut verbose : Bool
   mut very_verbose : Bool
@@ -34,6 +40,7 @@ priv enum Command {
   )
   Test(
     files~ : Array[String],
+    jobs~ : Int32,
     fail_fast~ : Bool,
     retry~ : Int32,
     retry_interval_ms~ : Int64,
@@ -51,6 +58,8 @@ priv enum Command {
     concurrency~ : Int32?,
     duration_ms~ : Int64?,
     requests~ : Int64?,
+    rate_per_sec~ : Double?,
+    rate_distribution~ : RateDistribution,
     warmup_ms~ : Int64?,
     assert_enabled~ : Bool?,
     thresholds~ : Array[String],
@@ -60,6 +69,7 @@ priv enum Command {
     location~ : Bool,
     insecure~ : Bool,
     proxy~ : String?,
+    no_tui~ : Bool,
     report_json~ : String?,
     global~ : GlobalOpts,
   )
@@ -291,6 +301,7 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
     }
     "test" => {
       let files : Array[String] = []
+      let mut jobs : Int32 = 1
       let mut fail_fast = false
       let mut retry : Int32 = 0
       let mut retry_interval_ms : Int64 = 1_000L
@@ -335,9 +346,13 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
             if idx + 1 >= args.length() {
               return Err("missing value for '\{a}'")
             }
-            let _ : Int32 = @string.parse_int(args[idx + 1]) catch {
+            let j : Int32 = @string.parse_int(args[idx + 1]) catch {
               _ => return Err("invalid integer for '\{a}': '\{args[idx + 1]}'")
             }
+            if j <= 0 {
+              return Err("'\{a}' must be > 0")
+            }
+            jobs = j
             idx = idx + 2
           }
           "--retry" => {
@@ -406,6 +421,7 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
       Ok(
         Test(
           files~,
+          jobs~,
           fail_fast~,
           retry~,
           retry_interval_ms~,
@@ -425,6 +441,8 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
       let mut concurrency : Int32? = None
       let mut duration_ms : Int64? = None
       let mut requests : Int64? = None
+      let mut rate_per_sec : Double? = None
+      let mut rate_distribution : RateDistribution = Const
       let mut warmup_ms : Int64? = None
       let mut assert_enabled : Bool? = None
       let thresholds : Array[String] = []
@@ -434,6 +452,7 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
       let mut location = false
       let mut insecure = false
       let mut proxy : String? = None
+      let mut no_tui = false
       let mut report_json : String? = None
       while idx < args.length() {
         let a = args[idx]
@@ -449,7 +468,36 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
           Ok(None) => ()
         }
         match a {
-          "--no-tui" => idx = idx + 1
+          "--no-tui" => {
+            no_tui = true
+            idx = idx + 1
+          }
+          "-q" | "--rate" => {
+            if idx + 1 >= args.length() {
+              return Err("missing rate for '\{a}' (e.g. 500 or 500/s)")
+            }
+            match @dsl.parse_rate_per_sec(args[idx + 1]) {
+              Some(r) if r > 0.0 => rate_per_sec = Some(r)
+              _ => return Err("invalid rate '\{args[idx + 1]}'")
+            }
+            idx = idx + 2
+          }
+          "--rate-distribution" => {
+            if idx + 1 >= args.length() {
+              return Err(
+                "missing value for '--rate-distribution' (const|poisson)",
+              )
+            }
+            match args[idx + 1] {
+              "const" => rate_distribution = Const
+              "poisson" => rate_distribution = Poisson
+              other =>
+                return Err(
+                  "invalid rate distribution '\{other}' (expected const|poisson)",
+                )
+            }
+            idx = idx + 2
+          }
           "--assert" => {
             assert_enabled = Some(true)
             idx = idx + 1
@@ -573,6 +621,8 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
               concurrency~,
               duration_ms~,
               requests~,
+              rate_per_sec~,
+              rate_distribution~,
               warmup_ms~,
               assert_enabled~,
               thresholds~,
@@ -582,6 +632,7 @@ fn parse_cli_args(args : Array[String]) -> Result[Command, String] {
               location~,
               insecure~,
               proxy~,
+              no_tui~,
               report_json~,
               global=g,
             ),
@@ -609,12 +660,21 @@ fn help_text() -> String {
     #|GLOBAL OPTIONS:
     #|  --var <KEY=VALUE>            Inject template variable (repeatable)
     #|  --env-file <PATH>            Load variables from .env file (--var overrides .env)
-    #|  --file-root <DIR>            Sandbox root directory for file,path; references
+    #|  --file-root <DIR>            Sandbox root directory for file/csv/jsonschema references
     #|  --color <auto|always|never>  Control ANSI color output
     #|  -v, --verbose                Print request/response details
     #|  --very-verbose               Print headers (redacted) and timing breakdown
     #|  -V, --version                Show version
     #|  -h, --help                   Show this help
+    #|
+    #|TEST / BENCH HIGHLIGHTS:
+    #|  -j, --jobs <N>               Parallel file execution for `test` (default 1)
+    #|  --report-junit <PATH>        Export JUnit XML report for `test`
+    #|  -c, --concurrency <N>        Closed-loop virtual users for `bench`
+    #|  -q, --rate <QPS>             Open-loop target rate (e.g. 500 or 500/s)
+    #|  --rate-distribution <MODE>   Open-loop interval distribution: const|poisson
+    #|  --warmup <DUR>               Warmup period excluded from stats & thresholds
+    #|  --no-tui                     Disable interactive live TUI (auto-disabled in CI/non-TTY)
     #|
     #|EXIT CODES:
     #|  0  All tests passed / all benchmark thresholds met

@@ -77,7 +77,8 @@ fn is_safe_relative_path(path : String) -> Bool {
 }
 
 ///|
-/// Preload `RequestBody::FileRef` payloads within `--file-root` sandbox (SEC-002).
+/// Preload `file,path;` (body & multipart), `{{csv("path"...)}}`, and `jsonschema "path"`
+/// payloads within `--file-root` sandbox (SEC-002).
 async fn preload_sandboxed_files(
   doc : @dsl.TideDocument,
   file_root : String?,
@@ -87,21 +88,40 @@ async fn preload_sandboxed_files(
     Some(r) => r
     None => host_current_dir()
   }
-  for entry in doc.entries {
-    match entry.request.body {
-      @dsl.RequestBody::FileRef(rel_path) => {
-        if !is_safe_relative_path(rel_path) {
-          return Err(
-            "SEC-002: file reference '\{rel_path}' rejected (escapes file-root sandbox)",
-          )
-        }
-        let full_path = "\{root}/\{rel_path}"
-        match host_read_binary(full_path) {
-          Ok(b) => vars["__file:\{rel_path}"] = @engine.Value::Bytes(b)
-          Err(e) => return Err("failed to read file body '\{full_path}': \{e}")
-        }
-      }
-      _ => ()
+  for rel_path in @dsl.extract_file_ref_paths(doc) {
+    if !is_safe_relative_path(rel_path) {
+      return Err(
+        "SEC-002: file reference '\{rel_path}' rejected (escapes file-root sandbox)",
+      )
+    }
+    let full_path = "\{root}/\{rel_path}"
+    match host_read_binary(full_path) {
+      Ok(b) => vars["__file:\{rel_path}"] = @engine.Value::Bytes(b)
+      Err(e) => return Err("failed to read file body '\{full_path}': \{e}")
+    }
+  }
+  for rel_path in @dsl.extract_csv_paths(doc) {
+    if !is_safe_relative_path(rel_path) {
+      return Err(
+        "SEC-002: csv reference '\{rel_path}' rejected (escapes file-root sandbox)",
+      )
+    }
+    let full_path = "\{root}/\{rel_path}"
+    match host_read_text(full_path) {
+      Ok(text) => vars["__csv:\{rel_path}"] = @engine.Value::Str(text)
+      Err(e) => return Err("failed to read CSV file '\{full_path}': \{e}")
+    }
+  }
+  for rel_path in @dsl.extract_schema_paths(doc) {
+    if !is_safe_relative_path(rel_path) {
+      return Err(
+        "SEC-002: jsonschema path '\{rel_path}' rejected (escapes file-root sandbox)",
+      )
+    }
+    let full_path = "\{root}/\{rel_path}"
+    match host_read_text(full_path) {
+      Ok(text) => vars["__schema:\{rel_path}"] = @engine.Value::Str(text)
+      Err(e) => return Err("failed to read JSON schema '\{full_path}': \{e}")
     }
   }
   Ok(())

@@ -1,0 +1,16 @@
+supported_targets = "native"
+
+import {
+  "moonbitlang/core/async",
+  "unmbt/moontide/dsl",
+  "unmbt/moontide/reporter",
+  "unmbt/moontide/runner",
+  "unmbt/moontide/transport",
+  "unmbt/tui/components",
+  "unmbt/tui/io" @tui_io,
+  "unmbt/tui/vnode",
+}
+
+import {
+  "unmbt/moontide/stats",
+} for "test"

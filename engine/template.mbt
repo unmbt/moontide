@@ -53,6 +53,7 @@ fn generate_uuid_v4(hooks : DynamicHooks) -> String {
 fn eval_dynamic_function(
   fn_name : String,
   args_str : String,
+  ctx : EvalContext,
   hooks : DynamicHooks,
 ) -> String raise EvalError {
   match fn_name {
@@ -119,6 +120,7 @@ fn eval_dynamic_function(
       let offset = if span == 0UL { r } else { r % span }
       (min_v + offset.reinterpret_as_int64()).to_string()
     }
+    "csv" => eval_csv_function(args_str, ctx)
     _ => raise EvalError::UnknownFunction(name=fn_name)
   }
 }
@@ -163,7 +165,7 @@ pub fn render_template(
         Some(open_idx) if expr.has_suffix(")") => {
           let fn_name = expr[:open_idx].trim().to_owned()
           let args_str = expr[open_idx + 1:expr.length() - 1].trim().to_owned()
-          buf.write_string(eval_dynamic_function(fn_name, args_str, hooks))
+          buf.write_string(eval_dynamic_function(fn_name, args_str, ctx, hooks))
         }
         _ =>
           match ctx.vars.get(expr) {

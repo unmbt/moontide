@@ -37,18 +37,18 @@
 
 ---
 
-## Milestone 2（`v0.2.0`）— 实时 TUI 与完整断言生态
+## Milestone 2（`v0.2.0`）— 实时 TUI 与完整断言生态（已完成）
 
 **目标**：日常开发与压测体验追平并开始超越 `hurl` + `oha`。
 
 **交付内容**：
-- **`tui`**：`bench` 实时终端仪表盘（进度条、实时 RPS Sparkline、延迟直方图、分位表、状态码分布、错误流，支持 `+`/`-` 动态调速、`Tab` 切视图、`p` 暂停、`q` 优雅退出）。
-- **断言与数据源补齐**：接入 `moonxml`（XPath / CSS Selector）、`regexp`（`regex` / `matches`）、`jsonschema`、Cookie Jar 完整语义、Multipart 文件上传与 `{{csv(...)}}` 数据驱动。
-- **开环负载模型与 CI 报告**：支持 `--rate` 开环恒定速率 / 泊松分布发包、`--warmup` 预热剔除、`--jobs` 并行测试，以及 **JUnit XML** 报告导出。
+- **`tui`**：基于 `unmbt/tui` 的 `bench` 实时终端仪表盘（进度条、实时 RPS Sparkline、O(1) 延迟直方图、分位表、状态码分布、错误流、分步骤/慢请求三视图，支持 `+`/`-` 动态调速、`Tab` 切视图、`p` 暂停、`q`/`Ctrl+C` 优雅退出）。
+- **断言与数据源补齐**：纯核 target-agnostic XPath / CSS Selector（含 `attr`）、支持捕获组与量词的正则 `regex`/`matches`（兼容 `/.../` 字面量）、JSON Schema（Draft-07/2020-12 核心子集）、Cookie Jar 完整属性语义（`Secure`/`Path`/`Domain`/`Max-Age`/`cookie "name[Attr]"`）、`[MultipartFormData]` 文件上传、`base64`/`hex` 请求体与 `{{csv(...)}}` 数据驱动（全量纳入 `--file-root` `SEC-002` 沙箱）。
+- **开环负载模型与 CI 报告**：支持 `-q`/`--rate` 开环恒定速率与 `--rate-distribution poisson` 泊松分布发包、`--warmup` 预热剔除、`-j`/`--jobs` 多文件并行测试，以及 **JUnit XML** 报告导出。
 
 **退出条件**：
-- 开环 `--rate` 在服务端人为注入延迟场景下正确暴露排队延迟（通过 Coordinated Omission 验证测试）。
-- 非 TTY / CI 环境下自动降级关闭 TUI 并稳定输出 JSON / JUnit XML。
+- [x] 开环 `--rate` 在服务端人为注入延迟场景下正确暴露排队延迟（通过 `runner/runner_m2_test.mbt` Coordinated Omission 验证测试）。
+- [x] 非 TTY / CI 环境下自动降级关闭 TUI 并稳定输出终端摘要 / JSON / JUnit XML（通过 `cli/cli_integration_test.mbt` 验证）。
 
 ---
 

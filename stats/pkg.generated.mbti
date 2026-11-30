@@ -42,6 +42,7 @@ pub struct HdrHistogram {
 }
 pub fn HdrHistogram::bucket_array_len(Self) -> Int32
 pub fn HdrHistogram::count(Self) -> Int64
+pub fn HdrHistogram::distribution_buckets(Self, num_bins? : Int32) -> Array[(Int64, Int64)]
 pub fn HdrHistogram::merge(Self, Self) -> Unit raise StatsError
 pub fn HdrHistogram::new(max_value_us? : Int64, sigfigs? : Int32) -> Self raise StatsError
 pub fn HdrHistogram::percentile(Self, Double) -> Int64

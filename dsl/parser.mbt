@@ -52,7 +52,8 @@ fn parse_count_int64(raw : String) -> Int64? {
 }
 
 ///|
-fn parse_rate_per_sec(raw : String) -> Double? {
+/// Parse a rate string like `500`, `500/s`, `30000/m`, or `100.5/s` into requests per second.
+pub fn parse_rate_per_sec(raw : String) -> Double? {
   let s = raw.trim().to_owned()
   if s.is_empty() {
     return None
@@ -231,6 +232,30 @@ fn parse_file_ref_body(cur : Cursor) -> String raise ParseError {
 }
 
 ///|
+fn parse_prefixed_semicolon_body(
+  cur : Cursor,
+  prefix : String,
+) -> String raise ParseError {
+  let start = cur.save()
+  ignore(cur.consume_str(prefix))
+  let payload_start = cur.offset
+  while cur.peek() is Some(c) && !is_eol_char(c) && c != 59 {
+    // ';'
+    ignore(cur.advance())
+  }
+  let payload = cur.src[payload_start:cur.offset].trim().to_owned()
+  if cur.peek() != Some(59) {
+    raise ParseError::UnexpectedToken(
+      message="expected '\{prefix}<data>;'",
+      span=cur.span_from(start),
+    )
+  }
+  ignore(cur.advance()) // ';'
+  cur.skip_line_trivia()
+  payload
+}
+
+///|
 fn parse_query_expr(cur : Cursor) -> QueryExpr raise ParseError {
   ignore(cur.skip_hspaces())
   let start = cur.save()
@@ -259,11 +284,30 @@ fn parse_query_expr(cur : Cursor) -> QueryExpr raise ParseError {
     }
     "css" => {
       ignore(cur.skip_hspaces())
-      Css(cur.read_quoted_string())
+      let selector = cur.read_quoted_string()
+      // Optional `attr "<name>"` modifier (e.g. `css "meta[name=csrf]" attr "content"`)
+      let saved = cur.save()
+      ignore(cur.skip_hspaces())
+      if cur.consume_str("attr") {
+        match cur.peek() {
+          Some(32) | Some(9) => {
+            ignore(cur.skip_hspaces())
+            let attr_name = cur.read_quoted_string()
+            Css("\{selector}\u0000attr=\{attr_name}")
+          }
+          _ => {
+            cur.restore(saved)
+            Css(selector)
+          }
+        }
+      } else {
+        cur.restore(saved)
+        Css(selector)
+      }
     }
     "regex" => {
       ignore(cur.skip_hspaces())
-      Regex(cur.read_quoted_string())
+      Regex(cur.read_regex_or_quoted_string())
     }
     _ =>
       raise ParseError::UnexpectedToken(
@@ -416,12 +460,15 @@ fn parse_assert_line(cur : Cursor) -> AssertSpec raise ParseError {
       }
       "matches" => {
         ignore(cur.skip_hspaces())
-        Matches(cur.read_quoted_string())
+        Matches(cur.read_regex_or_quoted_string())
       }
       "exists" => Exists
+      "isEmpty" => IsEmpty
       "isString" => IsString
       "isNumber" | "isInteger" | "isFloat" => IsNumber
+      "isBoolean" => IsBoolean
       "isCollection" => IsCollection
+      "isObject" => IsObject
       "jsonschema" => {
         ignore(cur.skip_hspaces())
         JsonSchema(cur.read_quoted_string())
@@ -690,7 +737,9 @@ fn parse_entry(cur : Cursor, index : Int32) -> Entry raise ParseError {
   // Request sections
   let query_params : Array[KeyValue] = []
   let form_params : Array[KeyValue] = []
+  let multipart_params : Array[KeyValue] = []
   let mut has_form = false
+  let mut has_multipart = false
   let mut opt_name : String? = None
   let mut opt_timeout_ms : Int64? = None
   let mut opt_delay_ms : Int64? = None
@@ -874,8 +923,9 @@ fn parse_entry(cur : Cursor, index : Int32) -> Entry raise ParseError {
                   )
               }
             }
-          _ =>
-            // MultipartFormData parsed as kv lines for forward compatibility
+          _ => {
+            // MultipartFormData (`[Multipart]` / `[MultipartFormData]`)
+            has_multipart = true
             for ;; {
               cur.skip_trivia()
               if cur.is_eof() ||
@@ -885,15 +935,18 @@ fn parse_entry(cur : Cursor, index : Int32) -> Entry raise ParseError {
                 !cur.peek_is_key_value_line() {
                 break
               }
-              ignore(parse_kv_line(cur))
+              multipart_params.push(parse_kv_line(cur))
             }
+          }
         }
       }
     }
   }
   // Optional request body
   cur.skip_trivia()
-  let body : RequestBody = if has_form {
+  let body : RequestBody = if has_multipart {
+    Multipart(multipart_params)
+  } else if has_form {
     Form(form_params)
   } else {
     let saved = cur.save()
@@ -917,6 +970,10 @@ fn parse_entry(cur : Cursor, index : Int32) -> Entry raise ParseError {
       _ =>
         if cur.starts_with("file,") {
           FileRef(parse_file_ref_body(cur))
+        } else if cur.starts_with("base64,") {
+          Base64(parse_prefixed_semicolon_body(cur, "base64,"))
+        } else if cur.starts_with("hex,") {
+          Hex(parse_prefixed_semicolon_body(cur, "hex,"))
         } else {
           cur.restore(saved)
           Empty

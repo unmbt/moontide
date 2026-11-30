@@ -17,6 +17,7 @@ import {
   "moonbitlang/core/async/stdio",
   "moonbitlang/core/encoding/utf8",
   "unmbt/moontide/transport/native" @native_http,
+  "unmbt/moontide/tui",
 }
 
 #cfg(target="js")

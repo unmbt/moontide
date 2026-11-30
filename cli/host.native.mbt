@@ -55,6 +55,11 @@ fn host_current_dir() -> String {
 }
 
 ///|
+fn host_is_tty() -> Bool {
+  @tui.is_interactive_tty()
+}
+
+///|
 fn host_create_transport(
   proxy_url : String?,
   max_idle : Int32,
@@ -64,4 +69,18 @@ fn host_create_transport(
     max_idle_per_origin=max_idle,
   )
   (t as &@transport.Transport, () => t.close())
+}
+
+///|
+async fn host_run_bench(
+  doc : @dsl.TideDocument,
+  transport : &@transport.Transport,
+  opts : @runner.BenchRunOptions,
+  use_tui : Bool,
+) -> @reporter.BenchReport noraise {
+  if use_tui {
+    @tui.run_bench_with_tui(doc, transport, opts)
+  } else {
+    @runner.run_bench_document(doc, transport, opts)
+  }
 }

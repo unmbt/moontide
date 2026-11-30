@@ -6,17 +6,33 @@ import {
   "unmbt/moontide/dsl",
   "unmbt/moontide/engine",
   "unmbt/moontide/reporter",
+  "unmbt/moontide/stats",
   "unmbt/moontide/transport",
 }
 
 // Values
 pub async fn run_bench_document(@dsl.TideDocument, &@transport.Transport, BenchRunOptions) -> @reporter.BenchReport noraise
 
+pub async fn run_bench_document_live(@dsl.TideDocument, &@transport.Transport, BenchRunOptions, BenchController, (LiveBenchSnapshot) -> Unit, snapshot_interval_ms? : Int32) -> @reporter.BenchReport noraise
+
 pub async fn run_test_document(@dsl.TideDocument, &@transport.Transport, TestRunOptions) -> @reporter.FileTestReport noraise
+
+pub async fn run_test_documents(Array[@dsl.TideDocument], &@transport.Transport, TestRunOptions, jobs? : Int32) -> Array[@reporter.FileTestReport] noraise
 
 // Errors
 
 // Types and methods
+pub struct BenchController {
+  // private fields
+}
+pub fn BenchController::adjust_down(Self) -> Unit
+pub fn BenchController::adjust_up(Self) -> Unit
+pub fn BenchController::current_concurrency(Self) -> Int32
+pub fn BenchController::current_qps(Self) -> Double?
+pub fn BenchController::is_stopped(Self) -> Bool
+pub fn BenchController::new(Int32, Double?) -> Self
+pub fn BenchController::request_stop(Self) -> Unit
+
 pub(all) struct BenchRunOptions {
   load_model : LoadModel
   duration_ms : Int64?
@@ -30,10 +46,46 @@ pub(all) struct BenchRunOptions {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct LiveBenchSnapshot {
+  target : String
+  elapsed_ms : Int64
+  duration_ms : Int64?
+  max_iterations : Int64?
+  completed_iterations : Int64
+  in_warmup : Bool
+  warmup_ms : Int64
+  load_mode_label : String
+  target_concurrency : Int32
+  target_qps : Double?
+  total_requests : Int64
+  total_errors : Int64
+  total_bytes : Int64
+  current_rps : Double
+  avg_rps : Double
+  rps_history : Array[Double]
+  status_codes : Map[Int32, Int64]
+  error_counts : Map[String, Int64]
+  latency : @stats.LatencySummary
+  histogram_buckets : Array[(Int64, Int64)]
+  steps : Array[@stats.StepMetrics]
+  slow_samples : Array[SlowRequestSample]
+  finished : Bool
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum LoadModel {
   ClosedConcurrency(Int32)
   OpenConstantRate(qps~ : Double)
   OpenPoissonRate(qps~ : Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SlowRequestSample {
+  elapsed_ms : Int64
+  step_name : String
+  status : Int32
+  latency_us : Int64
+  error : String?
 }
 
 pub(all) struct TestRunOptions {
